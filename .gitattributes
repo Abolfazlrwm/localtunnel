@@ -1,0 +1,2 @@
+# keep LF line endings everywhere; a CRLF in bin/lt.js would break "#!/usr/bin/env node"
+* text=auto eol=lf

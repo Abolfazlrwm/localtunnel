@@ -1,3 +1,5 @@
+'use strict';
+
 const Tunnel = require('./lib/Tunnel');
 
 module.exports = function localtunnel(arg1, arg2, arg3) {

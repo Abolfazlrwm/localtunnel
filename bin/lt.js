@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* eslint-disable no-console */
+'use strict';
 
 const openurl = require('openurl');
 const yargs = require('yargs');
