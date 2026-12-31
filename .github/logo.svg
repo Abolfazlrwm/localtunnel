@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>localtunnel</title>
+  <path fill="#e8590c" fill-rule="evenodd" d="M12 116V68a52 52 0 0 1 104 0v48zM40 116V72a24 24 0 0 1 48 0v44z"/>
+  <circle cx="64" cy="95" r="8" fill="#ffa94d"/>
+</svg>

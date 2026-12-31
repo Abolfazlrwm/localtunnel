@@ -1,3 +1,50 @@
+# 3.0.0 (2026-12-31)
+
+First release of the maintained fork at https://github.com/Abolfazlrwm/localtunnel.
+
+Breaking changes
+
+- Requires Node.js 20 or newer.
+- The default server is `https://loca.lt` instead of `https://localtunnel.me`.
+- The CLI reads only `LT_`-prefixed environment variables (plus `PORT`); unprefixed variables
+  such as `HOST`, `SUBDOMAIN` or `VERSION` are ignored.
+
+Features
+
+- `--proxy` / `proxy` option: reach the tunnel server through a SOCKS5 or HTTP (CONNECT) proxy,
+  with optional username and password.
+- The CLI prints the loca.lt tunnel password (`--no-print-password` hides it), reports when the
+  server cannot be reached, warns when the requested subdomain was not available, closes the
+  tunnel on Ctrl+C/SIGTERM and prints errors without stack traces.
+- New `retry` event; `url` is emitted again after the tunnel was registered anew.
+- The `host` option accepts a bare host name such as `loca.lt`.
+- Bundled TypeScript types (`localtunnel.d.ts`).
+
+Fixes
+
+- A refused request, such as an invalid subdomain, is reported instead of being retried forever.
+- Tunnel connections that fail are retried with a growing delay instead of being lost, and a
+  tunnel that the server dropped (after sleep or network loss) is registered again with the same
+  subdomain instead of ending with "connection refused".
+- `--local-host` rewrites the Host header of every request on a keep-alive connection, handles
+  headers split across packets and no longer corrupts binary request bodies.
+- `--local-https` no longer crashes without `--local-cert`/`--local-key`; certificate errors are
+  reported. Connections to `localhost` try both IPv4 and IPv6.
+- `localtunnel(port, callback)` calls the callback; `close()` while the tunnel is being opened
+  stops it; the options object passed in is no longer modified.
+- `request` events are only emitted for actual HTTP request lines.
+
+Maintenance
+
+- Replaced axios (vulnerable 0.21.4) with Node's http/https modules and openurl with a small
+  built-in helper; updated debug to 4.4.3 and yargs to 17.7.3.
+- Replaced the mocha tests, which needed the public server, with offline tests (node:test and a
+  mock tunnel server and proxies); `npm run test:live` tests against loca.lt.
+- GitHub Actions CI and Dependabot instead of Travis CI; ESLint 10 flat config; npm lockfile
+  instead of yarn.lock.
+- Rewritten README, a Persian README, contributing guide, code of conduct, security policy,
+  and issue and pull request templates.
+
 # 2.0.2 (2021-09-18)
 
 - Upgrade dependencies

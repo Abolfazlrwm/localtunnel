@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/Abolfazlrwm/localtunnel/discussions
+    about: Ask how to do something or share an idea in Discussions.
+  - name: Problems with the public server (loca.lt)
+    url: https://github.com/localtunnel/server/issues
+    about: The public server is run by the localtunnel project, not by this repository.
+  - name: Security problems
+    url: https://github.com/Abolfazlrwm/localtunnel/security/advisories/new
+    about: Report vulnerabilities privately, not as public issues.
