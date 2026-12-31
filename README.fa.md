@@ -1,56 +1,104 @@
+<div align="center">
+
+<img src=".github/assets/banner.svg" alt="localtunnel: سرور محلی را با یک دستور در اینترنت در دسترس بگذارید" width="100%">
+
+<br>
+
+[![CI](https://github.com/Abolfazlrwm/localtunnel/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/localtunnel/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Abolfazlrwm/localtunnel?color=22d3ee&label=release)](https://github.com/Abolfazlrwm/localtunnel/releases)
+[![Node.js](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Types included](https://img.shields.io/badge/types-included-3178c6?logo=typescript&logoColor=white)](localtunnel.d.ts)
+[![License: MIT](https://img.shields.io/badge/license-MIT-a78bfa)](LICENSE)
+
+</div>
+
+<div align="center" dir="rtl">
+
+### سرور لوکال خود را با یک دستور در اینترنت در دسترس بگذارید.
+
+بدون ثبت‌نام، بدون تنظیمات و رایگان. نسخهٔ به‌روز و نگهداری‌شدهٔ [localtunnel](https://github.com/localtunnel/localtunnel)<br>
+با **پشتیبانی از پروکسی (مناسب v2rayN)**، **اتصال مجدد خودکار**، پیام‌های خطای روشن و CLI بهتر.
+
+[**شروع سریع**](#-شروع-سریع) ·
+[چرا این نسخه؟](#-چرا-این-نسخه) ·
+[استفاده](#-استفاده) ·
+[استفاده با پروکسی](#-استفاده-با-پروکسی-ویژهٔ-ایران) ·
+[پرسش‌های رایج](#-پرسشهای-رایج) ·
+[English](README.md)
+
+</div>
+
 <div dir="rtl">
 
-# localtunnel
-
-[English](README.md) | **فارسی**
-
-localtunnel سروری را که روی کامپیوتر خودتان اجرا می‌کنید (localhost) با یک آدرس عمومی HTTPS در اینترنت در دسترس می‌گذارد؛ بدون تنظیم DNS و بدون دیپلوی. برای تست وب‌هوک‌ها و callbackها (مثل درگاه پرداخت، ربات تلگرام یا Twilio)، نشان دادن کار به دیگران و باز کردن سایت روی موبایل مناسب است.
-
-> این مخزن نسخهٔ به‌روز و نگهداری‌شدهٔ [localtunnel/localtunnel](https://github.com/localtunnel/localtunnel) است که آخرین نسخه‌اش (2.0.2) در سال 2021 منتشر شد. همان API و همان دستور `lt` را دارد و می‌تواند مستقیم جایگزین آن شود.
-
-## شروع سریع
+## 🚀 شروع سریع
 
 به [Node.js](https://nodejs.org) نسخهٔ 20 یا جدیدتر نیاز دارد.
 
 </div>
 
+```bash
+npx --allow-git=root github:Abolfazlrwm/localtunnel --port 3000
 ```
-npx --allow-git=root github:Abolfazlrwm/localtunnel --port 8000
-```
+
+<p align="center">
+  <img src=".github/assets/demo.svg" alt="lt آدرس عمومی https و رمز تونل را چاپ می‌کند" width="820">
+</p>
 
 <div dir="rtl">
 
-> npm نسخهٔ 12 به بعد، بدون اجازهٔ `allow-git`، پکیج را مستقیم از گیت‌هاب نصب نمی‌کند. گزینهٔ `--allow-git=root` این اجازه را فقط برای همین پکیج می‌دهد و نسخه‌های قدیمی‌تر npm هم آن را می‌پذیرند.
+آدرس <code dir="ltr">https://….loca.lt</code> را که چاپ می‌شود برای هر کسی بفرستید؛ تا وقتی <kbd>Ctrl</kbd>+<kbd>C</kbd> را نزده‌اید، برنامه‌ای که روی پورت 3000 اجرا می‌کنید از اینترنت در دسترس است.
 
-## نصب
+> 📌 npm نسخهٔ 12 به بعد فقط وقتی پکیج را مستقیم از گیت‌هاب نصب می‌کند که <code dir="ltr">allow-git</code> اجازه بدهد. گزینهٔ <code dir="ltr">--allow-git=root</code> این اجازه را فقط برای همین پکیج می‌دهد و نسخه‌های قدیمی‌تر npm هم آن را می‌پذیرند.
 
-### نصب سراسری (دستور `lt`)
+## ✨ چرا این نسخه؟
+
+نسخهٔ اصلی از سال 2021 به‌روز نشده است. این نسخه همان API و همان دستور <code dir="ltr">lt</code> را نگه داشته و مشکلات امروزی‌اش را حل کرده است:
+
+| | localtunnel 2.0.2 | **این نسخه** |
+| --- | --- | --- |
+| سرور پیش‌فرض | <code dir="ltr">localtunnel.me</code> که در بعضی شبکه‌ها (از جمله ایران) باز نمی‌شود | <code dir="ltr">loca.lt</code> |
+| پروکسی SOCKS5 / HTTP | ❌ | ✅ <code dir="ltr">--proxy</code> |
+| بعد از خواب کامپیوتر یا قطعی اینترنت | با خطای *connection refused* بسته می‌شود | دوباره وصل می‌شود و زیردامنه را حفظ می‌کند |
+| زیردامنهٔ نامعتبر | بی‌صدا تا ابد تلاش می‌کند | فوراً خطای روشن می‌دهد |
+| در دسترس نبودن سرور | بدون هیچ پیامی گیر می‌کند | اعلام می‌کند و با فاصلهٔ فزاینده دوباره تلاش می‌کند |
+| <code dir="ltr">--local-host</code> در اتصال‌های keep-alive | فقط درخواست اول | همهٔ درخواست‌ها |
+| <code dir="ltr">--local-https</code> بدون فایل گواهی | کرش می‌کند | کار می‌کند |
+| رمز تونل loca.lt | باید خودتان پیدا کنید | چاپ می‌شود |
+| متغیر <code dir="ltr">HOST=0.0.0.0</code> در سیستم | آدرس سرور را خراب می‌کند | نادیده گرفته می‌شود |
+| <code dir="ltr">npm audit</code> | 3 پکیج با آسیب‌پذیری شدید (axios، follow-redirects، ansi-regex) | بدون آسیب‌پذیری |
+| وابستگی‌های زمان اجرا | 4 | 2 |
+| تایپ‌های TypeScript | پکیج جداگانهٔ <code dir="ltr">@types</code> | همراه پکیج |
+| تست‌ها | به سرور عمومی وابسته بودند | تست آفلاین، CI روی Linux و Windows با Node.js 20 تا 26 |
+
+## 📦 نصب
+
+**نصب سراسری** (برای دستور <code dir="ltr">lt</code>):
 
 </div>
 
-```
+```bash
 npm install -g --allow-git=root github:Abolfazlrwm/localtunnel
 ```
 
 <div dir="rtl">
 
-### به‌عنوان وابستگی در پروژه
+**به‌عنوان وابستگی در پروژه.** نام پکیج همان <code dir="ltr">localtunnel</code> است، پس <code dir="ltr">require('localtunnel')</code> بدون تغییر کار می‌کند:
 
 </div>
 
-```
+```bash
 npm install --allow-git=root github:Abolfazlrwm/localtunnel
 ```
 
 <div dir="rtl">
 
-نام پکیج همان `localtunnel` مانده است، پس کدهایی که `require('localtunnel')` دارند بدون تغییر کار می‌کنند. با npm 12 به بعد، خط `allow-git=root` را هم در فایل `.npmrc` پروژه بگذارید تا `npm install` و `npm ci` بعدی هم بتوانند آن را دریافت کنند.
+با npm 12 به بعد، خط <code dir="ltr">allow-git=root</code> را هم در فایل <code dir="ltr">.npmrc</code> پروژه بگذارید تا <code dir="ltr">npm install</code> و <code dir="ltr">npm ci</code> بعدی هم بتوانند آن را دریافت کنند.
 
-### از روی سورس
+**از روی سورس:**
 
 </div>
 
-```
+```bash
 git clone https://github.com/Abolfazlrwm/localtunnel.git
 cd localtunnel
 npm install
@@ -59,67 +107,76 @@ npm link
 
 <div dir="rtl">
 
-## استفاده
+## 🛠 استفاده
 
 </div>
 
-```
-lt --port 8000
+```bash
+# در دسترس گذاشتن پورت 3000
+lt --port 3000
+
+# درخواست زیردامنهٔ ثابت: https://myapp.loca.lt
+lt --port 3000 --subdomain myapp
+
+# عبور از پروکسی محلی SOCKS5 (مثل v2rayN یا Clash)
+lt --port 3000 --proxy socks5://127.0.0.1:10808
+
+# سرورهای توسعه‌ای که هدر Host را بررسی می‌کنند (Vite، webpack، Django، Rails و ...)
+lt --port 5173 --local-host localhost
+
+# سرور محلی HTTPS با گواهی self-signed
+lt --port 8443 --local-https --allow-invalid-cert
+
+# باز کردن آدرس در مرورگر و نمایش هر درخواست
+lt --port 3000 --open --print-requests
 ```
 
 <div dir="rtl">
 
-برنامه به سرور تونل وصل می‌شود و آدرس عمومی را چاپ می‌کند. تا وقتی برنامه باز است، آن آدرس کار می‌کند. اگر سرور محلی خود را ری‌استارت کنید، `lt` منتظر می‌ماند و دوباره وصل می‌شود. اگر کامپیوتر به خواب برود یا اینترنت قطع و وصل شود، `lt` بسته نمی‌شود، دوباره تلاش می‌کند و تونل را با همان زیردامنه دوباره ثبت می‌کند. برای بستن تونل `Ctrl+C` را بزنید.
+<code dir="ltr">lt</code> در برابر ری‌استارت سرور محلی و قطع و وصل شدن اینترنت مقاوم است: منتظر برگشتن سرور شما می‌ماند، با فاصلهٔ فزاینده دوباره به سرور تونل وصل می‌شود و اگر سرور تونل را حذف کرده باشد، آن را با همان زیردامنه دوباره ثبت می‌کند.
 
-### رمز تونل (Tunnel password)
+### 🔑 رمز تونل (Tunnel password)
 
-سرور عمومی `loca.lt` به کسانی که برای اولین بار آدرس را با مرورگر باز می‌کنند صفحه‌ای نشان می‌دهد و «رمز تونل» را می‌پرسد. این رمز همان IP عمومی‌ای است که تونل از آن باز شده و `lt` آن را بلافاصله بعد از آدرس چاپ می‌کند:
+سرور عمومی loca.lt به کسانی که آدرس شما را با مرورگر باز می‌کنند، یک بار صفحه‌ای نشان می‌دهد و «رمز تونل» را می‌پرسد. این رمز همان IP عمومی‌ای است که تونل از آن باز شده و <code dir="ltr">lt</code> آن را بلافاصله بعد از آدرس چاپ می‌کند (تصویر بالا را ببینید) تا بتوانید به بازدیدکننده‌ها بدهید.
+
+وب‌هوک‌ها و برنامه‌ها اگر هدر <code dir="ltr">bypass-tunnel-reminder</code> (با هر مقداری) یا یک <code dir="ltr">User-Agent</code> غیرمرورگری بفرستند، این صفحه را نمی‌بینند. با <code dir="ltr">--no-print-password</code> رمز چاپ نمی‌شود.
+
+### 🌐 استفاده با پروکسی (ویژهٔ ایران)
+
+در بعضی شبکه‌ها، از جمله اینترنت ایران، اتصال به پورت‌های تونل سرور loca.lt فیلتر است. در این حالت <code dir="ltr">lt</code> آدرس را چاپ می‌کند ولی باز کردنش به timeout می‌خورد. راه حل این است که تونل از پروکسی عبور کند. v2rayN، Clash یا برنامهٔ مشابه را روشن کنید و آدرس پروکسی محلی‌اش را بدهید:
 
 </div>
 
-```
-your url is: https://wild-cats-sing.loca.lt
-tunnel password: 203.0.113.7 (visitors may be asked for it on their first visit)
+```bash
+lt --port 3000 --proxy socks5://127.0.0.1:10808
 ```
 
 <div dir="rtl">
 
-برنامه‌ها (وب‌هوک‌ها و کلاینت‌های API) با فرستادن هدر `bypass-tunnel-reminder` با هر مقداری، یا یک `User-Agent` غیرمرورگری، این صفحه را نمی‌بینند. با `--no-print-password` رمز چاپ نمی‌شود.
+پورت پیش‌فرض SOCKS در v2rayN عدد 10808 است. ثبت تونل و همهٔ اتصال‌ها از پروکسی عبور می‌کنند و رمز تونل هم IP سرور پروکسی خواهد بود. پروکسی HTTP (<code dir="ltr">http://127.0.0.1:10809</code>) و پروکسی با نام کاربری (<code dir="ltr">socks5://user:pass@host:port</code>) هم پشتیبانی می‌شوند. اگر VPN شما در حالت TUN (سراسری) است، به <code dir="ltr">--proxy</code> نیازی ندارید.
 
-### استفاده با پروکسی (مثلاً v2rayN)
-
-در بعضی شبکه‌ها، از جمله اینترنت ایران، اتصال به پورت‌های تونل سرور loca.lt فیلتر می‌شود. در این حالت `lt` آدرس را چاپ می‌کند، ولی باز کردن آن به timeout می‌خورد. راه حل این است که تونل از پروکسی عبور کند. اگر v2rayN، Clash یا برنامهٔ مشابهی دارید، آن را روشن کنید و آدرس پروکسی محلی‌اش را بدهید:
-
-</div>
-
-```
-lt --port 8000 --proxy socks5://127.0.0.1:10808
-```
-
-<div dir="rtl">
-
-پورت پیش‌فرض SOCKS در v2rayN عدد 10808 است. ثبت تونل و همهٔ اتصال‌ها از پروکسی عبور می‌کنند و رمز تونل هم IP سرور پروکسی خواهد بود. پروکسی HTTP (`http://127.0.0.1:10809`) و پروکسی با نام کاربری (`socks5://user:pass@host:port`) هم پشتیبانی می‌شوند. اگر VPN شما در حالت TUN (سراسری) است، به `--proxy` نیازی ندارید.
-
-### گزینه‌ها
+### ⚙️ گزینه‌ها
 
 | گزینه | توضیح |
 | --- | --- |
-| `-p`, `--port` | پورت سرور محلی (اجباری؛ اگر داده نشود متغیر `PORT` خوانده می‌شود) |
-| `-h`, `--host` | سرور تونل (پیش‌فرض `https://loca.lt`) |
-| `-s`, `--subdomain` | درخواست یک زیردامنهٔ مشخص (حروف کوچک انگلیسی و عدد، 4 تا 63 کاراکتر) |
-| `-l`, `--local-host` | وصل شدن به این hostname به‌جای `localhost`؛ هدر `Host` همهٔ درخواست‌ها هم به آن تغییر می‌کند |
-| `--local-https` | سرور محلی HTTPS است |
-| `--local-cert`, `--local-key`, `--local-ca` | فایل‌های گواهی برای سرور محلی HTTPS |
-| `--allow-invalid-cert` | گواهی سرور محلی HTTPS بررسی نشود |
-| `--proxy` | عبور از پروکسی SOCKS5 یا HTTP، مثلاً `socks5://127.0.0.1:10808` |
-| `-o`, `--open` | باز کردن آدرس تونل در مرورگر |
-| `--print-requests` | چاپ هر درخواست ورودی |
-| `--no-print-password` | رمز تونل چاپ نشود |
-| `--help`, `--version` | راهنما و شمارهٔ نسخه |
+| <code dir="ltr">-p</code>, <code dir="ltr">--port</code> | پورت سرور محلی (اجباری؛ اگر داده نشود متغیر <code dir="ltr">PORT</code> خوانده می‌شود) |
+| <code dir="ltr">-s</code>, <code dir="ltr">--subdomain</code> | درخواست یک زیردامنهٔ مشخص (حروف کوچک انگلیسی و عدد، 4 تا 63 کاراکتر) |
+| <code dir="ltr">-h</code>, <code dir="ltr">--host</code> | سرور تونل (پیش‌فرض <code dir="ltr">https://loca.lt</code>) |
+| <code dir="ltr">--proxy</code> | عبور از پروکسی SOCKS5 یا HTTP، مثلاً <code dir="ltr">socks5://127.0.0.1:10808</code> |
+| <code dir="ltr">-l</code>, <code dir="ltr">--local-host</code> | وصل شدن به این hostname به‌جای <code dir="ltr">localhost</code>؛ هدر <code dir="ltr">Host</code> همهٔ درخواست‌ها هم به آن تغییر می‌کند |
+| <code dir="ltr">--local-https</code> | سرور محلی HTTPS است |
+| <code dir="ltr">--local-cert</code> | فایل گواهی (PEM) سرور محلی HTTPS |
+| <code dir="ltr">--local-key</code> | فایل کلید گواهی سرور محلی HTTPS |
+| <code dir="ltr">--local-ca</code> | فایل CA برای گواهی‌های self-signed |
+| <code dir="ltr">--allow-invalid-cert</code> | گواهی سرور محلی HTTPS بررسی نشود |
+| <code dir="ltr">-o</code>, <code dir="ltr">--open</code> | باز کردن آدرس تونل در مرورگر |
+| <code dir="ltr">--print-requests</code> | نمایش هر درخواست ورودی |
+| <code dir="ltr">--no-print-password</code> | رمز تونل چاپ نشود |
+| <code dir="ltr">--help</code>, <code dir="ltr">--version</code> | راهنما و شمارهٔ نسخه |
 
 ### متغیرهای محیطی
 
-همهٔ گزینه‌ها را می‌توان با پیشوند `LT_` از متغیر محیطی هم داد. برای نمونه در PowerShell:
+همهٔ گزینه‌ها را می‌توان با پیشوند <code dir="ltr">LT&#95;</code> از متغیر محیطی هم داد. برای نمونه در PowerShell:
 
 </div>
 
@@ -131,9 +188,9 @@ lt --port 3000
 
 <div dir="rtl">
 
-متغیرهای بدون پیشوند مثل `HOST` نادیده گرفته می‌شوند؛ فقط `PORT` برای سازگاری با نسخهٔ قبل خوانده می‌شود.
+متغیرهای بدون پیشوند مثل <code dir="ltr">HOST</code> نادیده گرفته می‌شوند؛ فقط <code dir="ltr">PORT</code> برای سازگاری با نسخهٔ قبل خوانده می‌شود.
 
-## استفاده در کد (API)
+## 🧩 استفاده در کد (API)
 
 </div>
 
@@ -144,46 +201,87 @@ const localtunnel = require('localtunnel');
   const tunnel = await localtunnel({ port: 3000, subdomain: 'myapp' });
   console.log(tunnel.url); // https://myapp.loca.lt
 
-  tunnel.on('request', info => console.log(info.method, info.path));
+  tunnel.on('request', ({ method, path }) => console.log(method, path));
   tunnel.on('error', err => console.error(err.message));
-  // tunnel.close();
+
+  // بعداً: tunnel.close();
 })();
 ```
 
 <div dir="rtl">
 
-فهرست کامل گزینه‌ها و رویدادها در [README انگلیسی](README.md#api) آمده است.
+تایپ‌های TypeScript همراه پکیج هستند. فهرست کامل گزینه‌ها، رویدادها و متدها در [README انگلیسی](README.md#-api) آمده است.
 
-## تفاوت با نسخهٔ اصلی
+## 💡 کاربردها
 
-- **سرور پیش‌فرض `https://loca.lt`**: دامنهٔ قدیمی `localtunnel.me` در بعضی شبکه‌ها در دسترس نیست.
-- **پشتیبانی از پروکسی**: با `--proxy` می‌توان از v2rayN و برنامه‌های مشابه استفاده کرد.
-- **پیام خطای روشن**: زیردامنهٔ نامعتبر بلافاصله خطا می‌دهد، به‌جای اینکه برنامه بی‌صدا تا ابد تلاش کند. اگر سرور در دسترس نباشد، `lt` این را اعلام می‌کند و با فاصلهٔ فزاینده دوباره تلاش می‌کند.
-- **بازیابی خودکار**: بعد از خواب کامپیوتر یا قطعی اینترنت، تونل دوباره ثبت می‌شود و برنامه با خطای «connection refused» بسته نمی‌شود.
-- **رفع باگ `--local-host`**: هدر `Host` در همهٔ درخواست‌های یک اتصال keep-alive عوض می‌شود، نه فقط اولی، و بدنهٔ باینری درخواست‌ها خراب نمی‌شود.
-- **رفع باگ `--local-https`**: بدون `--local-cert` کرش نمی‌کند و خطای گواهی را با راهنما گزارش می‌دهد.
-- **CLI بهتر**: نمایش رمز تونل، هشدار وقتی زیردامنهٔ درخواستی گرفته شده، بستن تمیز با `Ctrl+C` و پیام خطا بدون stack trace.
-- **نگهداری**: وابستگی‌های قدیمی و آسیب‌پذیر (axios 0.21 و openurl) حذف شدند، تست‌ها بدون اینترنت با یک سرور شبیه‌سازی‌شده اجرا می‌شوند و GitHub Actions جای Travis CI را گرفته است.
+- **وب‌هوک روی لپ‌تاپ:** درگاه پرداخت، ربات تلگرام، GitHub و هر سرویسی که آدرس callback عمومی می‌خواهد.
+- **تست روی گوشی و تبلت:** باز کردن سرور توسعه روی دستگاه واقعی، بدون تنظیم شبکه.
+- **نشان دادن کار:** فرستادن لینک برای مشتری یا هم‌تیمی، بدون دیپلوی.
+- **تست خودکار:** باز کردن تونل از داخل اسکریپت یا تست‌ها با API.
 
-جزئیات در [CHANGELOG.md](CHANGELOG.md).
+## ❓ پرسش‌های رایج
 
-## توسعه
+<details>
+<summary><b>آدرس چاپ می‌شود ولی باز کردنش timeout می‌خورد.</b></summary>
+<br>
+
+شبکهٔ شما اجازهٔ ثبت تونل را می‌دهد ولی اتصال‌های خود تونل را مسدود می‌کند. از <code dir="ltr">--proxy</code> استفاده کنید ([استفاده با پروکسی](#-استفاده-با-پروکسی-ویژهٔ-ایران)) یا VPN را در حالت سراسری (TUN) روشن کنید.
+
+</details>
+
+<details>
+<summary><b>بازدیدکننده‌ها صفحه‌ای می‌بینند که «tunnel password» می‌خواهد.</b></summary>
+<br>
+
+این صفحهٔ هشدار ضدفیشینگ loca.lt است. رمزی را که <code dir="ltr">lt</code> چاپ کرده به آن‌ها بدهید، یا در برنامه‌ها هدر <code dir="ltr">bypass-tunnel-reminder</code> را بفرستید. بخش [رمز تونل](#-رمز-تونل-tunnel-password) را ببینید.
+
+</details>
+
+<details>
+<summary><b>زیردامنه‌ای خواستم ولی زیردامنهٔ دیگری گرفتم.</b></summary>
+<br>
+
+کس دیگری همین الان از آن استفاده می‌کند و <code dir="ltr">lt</code> این را اعلام می‌کند. زیردامنه باید 4 تا 63 حرف کوچک انگلیسی یا عدد باشد.
+
+</details>
+
+<details>
+<summary><b>خطای «503 - Tunnel Unavailable» می‌گیرم یا تونل کند است.</b></summary>
+<br>
+
+سرور عمومی بین افراد زیادی مشترک است و گاهی شلوغ می‌شود. <code dir="ltr">lt</code> دوباره تلاش می‌کند؛ برای کار جدی، سرور خودتان را راه بیندازید.
+
+</details>
+
+<details>
+<summary><b>می‌توانم سرور خودم را داشته باشم؟</b></summary>
+<br>
+
+بله. [localtunnel/server](https://github.com/localtunnel/server) را روی سروری با IP عمومی و دامنهٔ wildcard اجرا کنید و بعد <code dir="ltr">lt --port 3000 --host https://tunnel.example.com</code> بزنید.
+
+</details>
+
+<details>
+<summary><b>امن است؟</b></summary>
+<br>
+
+هر کسی آدرس را داشته باشد به پورتی که باز کرده‌اید دسترسی دارد؛ پس فقط سرور توسعه را باز کنید و بعد از کار تونل را ببندید. اتصال بازدیدکننده‌ها به loca.lt از HTTPS است، ولی اتصال بین سرور تونل و کامپیوتر شما رمزگذاری نشده است. سرور عمومی را پروژهٔ localtunnel اداره می‌کند، نه این مخزن.
+
+</details>
+
+## 🤝 مشارکت
+
+گزارش باگ، ایده و Pull Request با کمال میل پذیرفته می‌شود! از [CONTRIBUTING.md](CONTRIBUTING.md) شروع کنید؛ <code dir="ltr">npm test</code> همهٔ تست‌ها را بدون اینترنت در چند ثانیه اجرا می‌کند. لطفاً [آیین‌نامهٔ رفتاری](CODE_OF_CONDUCT.md) را رعایت کنید و مشکلات امنیتی را طبق [SECURITY.md](SECURITY.md) به‌صورت خصوصی گزارش دهید.
+
+## 📄 مجوز
+
+منتشرشده با مجوز [MIT](LICENSE)، بر پایهٔ [localtunnel](https://github.com/localtunnel/localtunnel) نوشتهٔ Roman Shtylman و مشارکت‌کنندگان.
 
 </div>
 
-```
-npm install
-npm test           # تست‌های آفلاین
-npm run lint
-npm run test:live  # تست واقعی از طریق loca.lt
-```
+<div align="center" dir="rtl">
+<br>
 
-<div dir="rtl">
-
-برای دیدن جزئیات کار برنامه، متغیر `DEBUG=localtunnel:*` را تنظیم کنید.
-
-## مجوز
-
-MIT. نسخهٔ اصلی را Roman Shtylman و مشارکت‌کنندگان localtunnel نوشته‌اند؛ [LICENSE](LICENSE) را ببینید.
+**اگر <code dir="ltr">lt</code> به کارتان آمد، با یک ⭐ به دیده شدنش کمک کنید.**
 
 </div>

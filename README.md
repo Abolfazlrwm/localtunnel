@@ -1,215 +1,288 @@
-# localtunnel
+<div align="center">
+
+<img src=".github/assets/banner.svg" alt="localtunnel: expose localhost to the world in one command" width="100%">
+
+<br>
 
 [![CI](https://github.com/Abolfazlrwm/localtunnel/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/localtunnel/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Abolfazlrwm/localtunnel?color=22d3ee&label=release)](https://github.com/Abolfazlrwm/localtunnel/releases)
+[![Node.js](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-2-22d3ee)](package.json)
+[![Types included](https://img.shields.io/badge/types-included-3178c6?logo=typescript&logoColor=white)](localtunnel.d.ts)
+[![License: MIT](https://img.shields.io/badge/license-MIT-a78bfa)](LICENSE)
 
-**English** | [فارسی](README.fa.md)
+### Share your localhost with the world in one command.
 
-localtunnel exposes your localhost to the world for easy testing and sharing! No need to mess with DNS or deploy just to have others test out your changes.
+No sign-up, no config, free. A maintained, drop-in fork of [localtunnel](https://github.com/localtunnel/localtunnel)<br>
+with **proxy support**, **automatic reconnection**, clear errors and a friendlier CLI.
 
-Great for working with browser testing tools like browserling or external api callback services like twilio which require a public url for callbacks.
+[**Quick start**](#-quick-start) ·
+[Why this fork](#-why-this-fork) ·
+[Usage](#-usage) ·
+[API](#-api) ·
+[FAQ](#-faq) ·
+[فارسی](README.fa.md)
 
-> This is a maintained fork of [localtunnel/localtunnel](https://github.com/localtunnel/localtunnel), whose last release (2.0.2) dates from 2021. It is a drop-in replacement with the same API and the same `lt` command. See [what is different](#differences-from-upstream-localtunnel).
+</div>
 
-## Quickstart
+## 🚀 Quick start
+
+```bash
+npx --allow-git=root github:Abolfazlrwm/localtunnel --port 3000
+```
+
+<p align="center">
+  <img src=".github/assets/demo.svg" alt="lt prints a public https url and the tunnel password" width="820">
+</p>
+
+Share the printed `https://….loca.lt` url and anyone can reach the app running on your port 3000, until you press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
+> [!NOTE]
+> npm 12 and newer only install packages straight from GitHub when `allow-git` permits it. `--allow-git=root` allows it just for the package you name, and older npm versions accept the flag as well.
+
+## ✨ Why this fork
+
+The original client has not had a release since 2021. This fork keeps its API and the `lt` command, and fixes what gets in the way today:
+
+| | localtunnel 2.0.2 | **this fork** |
+| --- | --- | --- |
+| Default server | `localtunnel.me`, unreachable on some networks | `loca.lt` |
+| SOCKS5 / HTTP proxy | ❌ | ✅ `--proxy` |
+| After sleep or a network drop | exits with *connection refused* | reconnects and keeps the subdomain |
+| Invalid subdomain | retries forever, silently | clear error right away |
+| Tunnel server unreachable | hangs without a word | says so and retries with backoff |
+| `--local-host` on keep-alive connections | rewrites only the first request | rewrites every request |
+| `--local-https` without certificate files | crashes | works |
+| loca.lt tunnel password | look it up yourself | printed for you |
+| `HOST=0.0.0.0` in your environment | hijacks the server address | ignored, only `LT_*` variables count |
+| `npm audit` | 3 high-severity packages (axios, follow-redirects, ansi-regex) | 0 vulnerabilities |
+| Runtime dependencies | 4 | 2 |
+| TypeScript types | separate `@types` package | bundled |
+| Tests | needed the public server | offline suite, CI on Linux and Windows with Node.js 20 to 26 |
+
+## 📦 Installation
 
 Requires [Node.js](https://nodejs.org) 20 or newer.
 
-```
-npx --allow-git=root github:Abolfazlrwm/localtunnel --port 8000
-```
+**Global install**, for the `lt` command:
 
-> npm 12 and newer refuse to install packages straight from GitHub unless `allow-git` permits it. `--allow-git=root` allows it only for the package you name; older npm versions accept the option as well.
-
-## Installation
-
-### Globally
-
-```
+```bash
 npm install -g --allow-git=root github:Abolfazlrwm/localtunnel
 ```
 
-This installs the `lt` command.
+**As a dependency.** The package is still called `localtunnel`, so `require('localtunnel')` keeps working:
 
-### As a dependency in your project
-
-```
+```bash
 npm install --allow-git=root github:Abolfazlrwm/localtunnel
 ```
 
-The package keeps the name `localtunnel`, so existing `require('localtunnel')` code keeps working. With npm 12 or newer, also put `allow-git=root` in the project's `.npmrc` so that later `npm install` and `npm ci` runs can fetch it.
+With npm 12 or newer, also put `allow-git=root` in the project's `.npmrc` so that later `npm install` and `npm ci` runs can fetch it.
 
-### From source
+**From source:**
 
-```
+```bash
 git clone https://github.com/Abolfazlrwm/localtunnel.git
 cd localtunnel
 npm install
-npm link
+npm link   # makes the lt command available
 ```
 
-`npm link` makes the `lt` command available.
+## 🛠 Usage
 
-## CLI usage
+```bash
+# expose port 3000
+lt --port 3000
 
-When localtunnel is installed globally, just use the `lt` command to start the tunnel.
+# ask for a fixed subdomain: https://myapp.loca.lt
+lt --port 3000 --subdomain myapp
 
+# go through a local SOCKS5 proxy (v2rayN, Clash, ...)
+lt --port 3000 --proxy socks5://127.0.0.1:10808
+
+# dev servers that check the Host header (Vite, webpack, Django, Rails, ...)
+lt --port 5173 --local-host localhost
+
+# a local HTTPS server with a self-signed certificate
+lt --port 8443 --local-https --allow-invalid-cert
+
+# open the url in your browser and log every request
+lt --port 3000 --open --print-requests
 ```
-lt --port 8000
-```
 
-Thats it! It will connect to the tunnel server, setup the tunnel, and tell you what url to use for your testing. This url will remain active for the duration of your session; so feel free to share it with others for happy fun time!
-
-You can restart your local server all you want, `lt` is smart enough to detect this and reconnect once it is back. If your computer sleeps or the network drops, `lt` keeps retrying and registers the tunnel again (asking for the same subdomain) instead of exiting.
-
-Press `Ctrl+C` to close the tunnel.
+`lt` survives restarts of your local server and of your network: it waits for your server to come back, retries the tunnel server with a growing delay, and registers the tunnel again with the same subdomain when the server has dropped it.
 
 ### Tunnel password
 
-The public server at `loca.lt` shows first-time visitors who use a normal web browser a reminder page that asks for a *tunnel password*. The password is the public IP address the tunnel was opened from, and `lt` prints it right after the url:
+The public server at loca.lt shows people who open your url in a normal web browser a one-time reminder page that asks for a *tunnel password*: the public IP address the tunnel was opened from. `lt` prints it right after the url (see the demo above), so you can pass it on.
 
-```
-your url is: https://wild-cats-sing.loca.lt
-tunnel password: 203.0.113.7 (visitors may be asked for it on their first visit)
-```
+Webhooks and other programs never see that page when they send a `bypass-tunnel-reminder` header (any value) or a non-browser `User-Agent`. Use `--no-print-password` to hide the password.
 
-Programs such as webhooks and API clients can skip the reminder page by sending a `bypass-tunnel-reminder` request header (any value) or a custom `User-Agent`. Use `--no-print-password` to hide the password.
+### Behind a proxy or a filtered network
 
-### Using a proxy
+Some networks block the tunnel server's ports, for example in Iran. Then `lt` prints a url, but opening it times out. Route the tunnel through a proxy:
 
-On networks that block or filter the connections to the tunnel server, `lt` prints a url but requests to it time out. Route the tunnel through a SOCKS5 or HTTP proxy (for example the local proxy of v2rayN, Clash or a similar app):
-
-```
-lt --port 8000 --proxy socks5://127.0.0.1:10808
+```bash
+lt --port 3000 --proxy socks5://127.0.0.1:10808
 ```
 
-Both the registration and the tunnel connections then go through the proxy; the tunnel password becomes the proxy's public IP. `socks5://user:password@host:port` and `http://host:port` (HTTP CONNECT) work as well.
+The registration and every tunnel connection then go through the proxy, and the tunnel password becomes the proxy's public IP. `socks5://user:password@host:port` and HTTP proxies (`http://host:port`, using CONNECT) work too. A VPN in system-wide (TUN) mode needs no flag at all.
 
-### Arguments
+### Options
 
-| Argument | Description |
+| Option | Description |
 | --- | --- |
 | `-p`, `--port` | Local port to expose (required; the `PORT` environment variable is used when it is not given) |
-| `-h`, `--host` | Upstream localtunnel server (default `https://loca.lt`) |
-| `-s`, `--subdomain` | Request a named subdomain on the localtunnel server (default is random characters) |
-| `-l`, `--local-host` | Proxy to this hostname instead of `localhost`; also rewrites the `Host` header of every request to it |
-| `--local-https` | Tunnel traffic to a local HTTPS server |
-| `--local-cert` | Path to certificate PEM file for the local HTTPS server |
-| `--local-key` | Path to certificate key file for the local HTTPS server |
-| `--local-ca` | Path to certificate authority file for self-signed certificates |
-| `--allow-invalid-cert` | Disable certificate checks for your local HTTPS server (ignore cert/key/ca options) |
+| `-s`, `--subdomain` | Request a named subdomain (default: random words) |
+| `-h`, `--host` | Upstream localtunnel server (default: `https://loca.lt`) |
 | `--proxy` | Reach the tunnel server through a SOCKS5 or HTTP proxy, e.g. `socks5://127.0.0.1:10808` |
+| `-l`, `--local-host` | Proxy to this hostname instead of `localhost`, and rewrite the `Host` header of every request to it |
+| `--local-https` | Tunnel traffic to a local HTTPS server |
+| `--local-cert` | Path to the certificate PEM file of the local HTTPS server |
+| `--local-key` | Path to the certificate key file of the local HTTPS server |
+| `--local-ca` | Path to a certificate authority file, for self-signed certificates |
+| `--allow-invalid-cert` | Skip the certificate checks of your local HTTPS server (ignores cert/key/ca) |
 | `-o`, `--open` | Open the tunnel url in your browser |
-| `--print-requests` | Print basic request info |
+| `--print-requests` | Print basic info about every request |
 | `--no-print-password` | Do not print the loca.lt tunnel password |
-| `--help`, `--version` | Show the help or the version number |
+| `--help`, `--version` | Show the help or the version |
 
 ### Environment variables
 
-Every argument can also be given as an environment variable with the `LT_` prefix:
+Every option can also come from an `LT_` environment variable:
 
-```
+```bash
 LT_PORT=3000 LT_SUBDOMAIN=myapp LT_PROXY=socks5://127.0.0.1:10808 lt
 ```
 
-`PORT` is also read when neither `--port` nor `LT_PORT` is set, so `PORT=3000 lt` keeps working. Other unprefixed variables such as `HOST` are ignored.
+`PORT` is read when no port is given, so `PORT=3000 lt` works as before. Unprefixed variables such as `HOST` are ignored.
 
-## API
-
-The localtunnel client is also usable through an API (for test integration, automation, etc)
-
-### localtunnel(port [,options][,callback])
-
-Creates a new localtunnel to the specified local `port`. Will return a Promise that resolves once you have been assigned a public localtunnel url. `options` can be used to request a specific `subdomain`. A `callback` function can be passed, in which case it won't return a Promise. This exists for backwards compatibility with the old Node-style callback API. You may also pass a single options object with `port` as a property.
+## 🧩 API
 
 ```js
 const localtunnel = require('localtunnel');
 
 (async () => {
-  const tunnel = await localtunnel({ port: 3000 });
+  const tunnel = await localtunnel({ port: 3000, subdomain: 'myapp' });
+  console.log(tunnel.url); // https://myapp.loca.lt
 
-  // the assigned public url for your tunnel
-  // i.e. https://abcdefgjhij.loca.lt
-  tunnel.url;
+  tunnel.on('request', ({ method, path }) => console.log(method, path));
+  tunnel.on('error', err => console.error(err.message));
+  tunnel.on('close', () => console.log('tunnel closed'));
 
-  tunnel.on('close', () => {
-    // tunnels are closed
-  });
+  // later: tunnel.close();
 })();
 ```
 
-#### options
+TypeScript types are included; with `esModuleInterop` use `import localtunnel from 'localtunnel'`.
+
+### `localtunnel(port [, options] [, callback])`
+
+Creates a new localtunnel to the specified local `port`. Returns a Promise that resolves once you have been assigned a public url. Pass a `callback` instead to use the Node-style callback API. You may also pass a single options object with `port` as a property.
+
+#### Options
 
 - `port` (number) [required] The local port number to expose through localtunnel.
 - `subdomain` (string) Request a specific subdomain on the proxy server. **Note** You may not actually receive this name depending on availability.
 - `host` (string) URL for the upstream proxy server. Defaults to `https://loca.lt`.
+- `proxy` (string) Reach the tunnel server through a SOCKS5 or HTTP proxy, e.g. `socks5://127.0.0.1:10808`.
 - `local_host` (string) Proxy to this hostname instead of `localhost`. This will also cause the `Host` header to be re-written to this value in proxied requests.
 - `local_https` (boolean) Enable tunneling to local HTTPS server.
 - `local_cert` (string) Path to certificate PEM file for local HTTPS server.
 - `local_key` (string) Path to certificate key file for local HTTPS server.
 - `local_ca` (string) Path to certificate authority file for self-signed certificates.
 - `allow_invalid_cert` (boolean) Disable certificate checks for your local HTTPS server (ignore cert/key/ca options).
-- `proxy` (string) Reach the tunnel server through a SOCKS5 or HTTP proxy, e.g. `socks5://127.0.0.1:10808`.
 
 Refer to [tls.createSecureContext](https://nodejs.org/api/tls.html#tls_tls_createsecurecontext_options) for details on the certificate options.
 
-### Tunnel
+#### Events
 
-The `tunnel` instance returned to your callback emits the following events
-
-| event | args | description |
+| Event | Arguments | Description |
 | --- | --- | --- |
-| request | info | fires when a request is processed by the tunnel, contains _method_ and _path_ fields |
-| url | url | fires when the first connection of the tunnel is up, and again after the tunnel had to be registered anew |
-| retry | info | fires when the tunnel server could not be reached and the attempt will be repeated; contains _attempt_, _delay_ (ms), _error_ and _target_ |
-| error | err | fires when an error happens on the tunnel |
-| close | | fires when the tunnel has closed |
+| `request` | `info` | A request went through the tunnel; `info` has `method` and `path` |
+| `url` | `url` | The first connection is up, and again after the tunnel was registered anew |
+| `retry` | `info` | The tunnel server could not be reached and the attempt will be repeated; `info` has `attempt`, `delay` (ms), `error` and `target` |
+| `error` | `err` | An error that stops the tunnel from working |
+| `close` | | The tunnel was closed |
 
-The `tunnel` instance has the following methods
+#### Methods
 
-| method | args | description |
-| --- | --- | --- |
-| close | | close the tunnel |
+| Method | Description |
+| --- | --- |
+| `close()` | Closes the tunnel and all of its connections |
 
-## Differences from upstream localtunnel
+## 💡 Use cases
 
-- **Default server `https://loca.lt`.** The old default `https://localtunnel.me` cannot be reached from some networks; the public server itself lives at loca.lt.
-- **Proxy support.** `--proxy socks5://…` or `http://…` sends the registration and all tunnel connections through a proxy, for networks that block the tunnel server's ports.
-- **Clear errors instead of silent retries.** A refused subdomain, or a host that is not a localtunnel server, fails right away with the server's message. While the server cannot be reached, `lt` says so and keeps retrying with a growing delay.
-- **Recovers from sleep and network loss.** Failed tunnel connections are retried instead of being lost, and a tunnel that the server dropped is registered again with the same subdomain.
-- **`--local-host` works for every request.** The `Host` header is rewritten on every request of a keep-alive connection, not only the first one, and binary request bodies are no longer corrupted.
-- **`--local-https` fixes.** It no longer crashes without `--local-cert`/`--local-key`, and certificate problems are reported with a hint.
-- **Friendlier CLI.** Prints the loca.lt tunnel password, warns when the requested subdomain was taken, closes cleanly on `Ctrl+C`, shows errors without stack traces, and only reads `LT_` environment variables (plus `PORT`), so variables like `HOST=0.0.0.0` no longer change where it connects.
-- **Maintenance.** Runtime dependencies are down to `debug` and `yargs` (axios and openurl were removed), tests run offline against a mock server with the Node.js test runner, and GitHub Actions replaces Travis CI.
+- **Webhooks on your laptop:** Stripe, GitHub, Telegram bots, payment gateways and any service that needs a public callback url.
+- **Testing on real devices:** open your dev server on a phone or a tablet without any network setup.
+- **Sharing work in progress:** send a link to a client or a teammate without deploying.
+- **Automated tests:** open a tunnel from a script or a test suite through the API and point external services at it.
 
-See [CHANGELOG.md](CHANGELOG.md) for the details.
+## ❓ FAQ
 
-## Development
+<details>
+<summary><b>The url is printed, but opening it times out.</b></summary>
+<br>
 
-```
-npm install
-npm test           # offline tests against a mock tunnel server
-npm run lint
-npm run test:live  # end-to-end tests through the public loca.lt server
-```
+Your network lets `lt` reach the server's API but blocks the tunnel connections themselves. Use `--proxy` (see [Behind a proxy or a filtered network](#behind-a-proxy-or-a-filtered-network)) or a VPN in system-wide mode.
 
-Set `DEBUG=localtunnel:*` to see what the client is doing.
+</details>
 
-## other clients
+<details>
+<summary><b>Visitors see a page that asks for a "tunnel password".</b></summary>
+<br>
 
-Clients in other languages
+That is loca.lt's anti-phishing reminder. Give visitors the password `lt` printed, or let programs send the `bypass-tunnel-reminder` header. See [Tunnel password](#tunnel-password).
 
-_go_ [gotunnelme](https://github.com/NoahShen/gotunnelme)
+</details>
 
-_go_ [go-localtunnel](https://github.com/localtunnel/go-localtunnel)
+<details>
+<summary><b>I asked for a subdomain but got another one.</b></summary>
+<br>
 
-_C#/.NET_ [localtunnel-client](https://github.com/angelobreuer/localtunnel.net)
+Someone else is using it right now, and `lt` tells you so. Subdomains are 4 to 63 lowercase letters or digits.
 
-_Rust_ [rlt](https://github.com/kaichaosun/rlt)
+</details>
 
-## server
+<details>
+<summary><b>I get "503 - Tunnel Unavailable", or the tunnel is slow.</b></summary>
+<br>
 
-See [localtunnel/server](https://github.com/localtunnel/server) for details on the server that powers localtunnel.
+The public server is shared by many people and is sometimes overloaded. `lt` keeps retrying; for something dependable, run your own server.
 
-## License
+</details>
 
-MIT. Originally written by Roman Shtylman and the localtunnel contributors; see [LICENSE](LICENSE).
+<details>
+<summary><b>Can I use my own server?</b></summary>
+<br>
+
+Yes. Run [localtunnel/server](https://github.com/localtunnel/server) on a machine with a public IP address and a wildcard domain, then use `lt --port 3000 --host https://tunnel.example.com`.
+
+</details>
+
+<details>
+<summary><b>Is it safe?</b></summary>
+<br>
+
+Anyone who has the url can reach whatever runs on the exposed port, so expose development servers only and close the tunnel when you are done. Visitors reach loca.lt over HTTPS, but the connection between the tunnel server and your computer is not encrypted. The public server is run by the localtunnel project, not by this repository.
+
+</details>
+
+## 🔗 Related projects
+
+- [localtunnel/server](https://github.com/localtunnel/server): the server behind loca.lt, for self-hosting
+- Clients in other languages: [go-localtunnel](https://github.com/localtunnel/go-localtunnel) and [gotunnelme](https://github.com/NoahShen/gotunnelme) (Go), [localtunnel.net](https://github.com/angelobreuer/localtunnel.net) (C#/.NET), [rlt](https://github.com/kaichaosun/rlt) (Rust)
+
+## 🤝 Contributing
+
+Bug reports, ideas and pull requests are welcome! Start with [CONTRIBUTING.md](CONTRIBUTING.md); `npm test` runs the whole suite offline in a few seconds. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+## 📄 License
+
+[MIT](LICENSE). Based on [localtunnel](https://github.com/localtunnel/localtunnel) by Roman Shtylman and contributors.
+
+<div align="center">
+<br>
+
+**If `lt` saves you time, give the repo a ⭐, it helps others find it.**
+
+</div>

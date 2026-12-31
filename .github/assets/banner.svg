@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="banner-title banner-desc">
+  <title id="banner-title">localtunnel</title>
+  <desc id="banner-desc">Expose localhost to the world in one command. A maintained localtunnel fork with proxy support and automatic reconnection.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1120"/>
+      <stop offset="1" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="title-accent" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="600" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <!-- user-space units: a gradient on a perfectly horizontal line has no bounding-box height -->
+    <linearGradient id="connector" gradientUnits="userSpaceOnUse" x1="972" y1="0" x2="1062" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <radialGradient id="glow-cyan">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-violet">
+      <stop offset="0" stop-color="#8b5cf6" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#94a3b8" fill-opacity="0.16"/>
+    </pattern>
+    <clipPath id="frame">
+      <rect width="1280" height="360" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="360" fill="url(#background)"/>
+    <rect width="1280" height="360" fill="url(#dots)"/>
+    <circle cx="150" cy="30" r="280" fill="url(#glow-cyan)"/>
+    <circle cx="1130" cy="330" r="320" fill="url(#glow-violet)"/>
+  </g>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="80" y="58" width="236" height="34" rx="17" fill="#ffffff" fill-opacity="0.06" stroke="#22d3ee" stroke-opacity="0.45"/>
+    <circle cx="101" cy="75" r="5" fill="#22c55e">
+      <animate attributeName="fill-opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="115" y="81" font-size="16" font-weight="600" fill="#cbd5e1">v3 · actively maintained</text>
+
+    <text x="76" y="178" font-size="86" font-weight="800" letter-spacing="-2" fill="#f8fafc">local<tspan fill="url(#title-accent)">tunnel</tspan></text>
+    <text x="80" y="226" font-size="27" fill="#cbd5e1">Expose localhost to the world in one command.</text>
+
+    <g font-size="16" font-weight="600" fill="#e2e8f0" text-anchor="middle">
+      <rect x="80" y="258" width="196" height="36" rx="18" fill="#22d3ee" fill-opacity="0.10" stroke="#22d3ee" stroke-opacity="0.45"/>
+      <text x="178" y="281">SOCKS5 / HTTP proxy</text>
+      <rect x="288" y="258" width="160" height="36" rx="18" fill="#818cf8" fill-opacity="0.10" stroke="#818cf8" stroke-opacity="0.45"/>
+      <text x="368" y="281">Auto-reconnect</text>
+      <rect x="460" y="258" width="196" height="36" rx="18" fill="#a78bfa" fill-opacity="0.10" stroke="#a78bfa" stroke-opacity="0.45"/>
+      <text x="558" y="281">Drop-in replacement</text>
+    </g>
+  </g>
+
+  <!-- localhost  →  tunnel  →  the world -->
+  <g>
+    <rect x="800" y="116" width="150" height="96" rx="9" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+    <rect x="816" y="134" width="58" height="7" rx="3.5" fill="#22d3ee" fill-opacity="0.85"/>
+    <rect x="816" y="150" width="96" height="7" rx="3.5" fill="#64748b"/>
+    <rect x="816" y="166" width="76" height="7" rx="3.5" fill="#a78bfa" fill-opacity="0.85"/>
+    <rect x="816" y="182" width="44" height="7" rx="3.5" fill="#64748b"/>
+    <path d="M786 218 h178 l-12 12 h-154 z" fill="#334155"/>
+
+    <path d="M972 168 H1062" fill="none" stroke="url(#connector)" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 10">
+      <animate attributeName="stroke-dashoffset" from="36" to="0" dur="1.2s" repeatCount="indefinite"/>
+    </path>
+    <path d="M1056 160 l10 8 l-10 8" fill="none" stroke="#a78bfa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="990" cy="168" r="4.5" fill="#f8fafc">
+      <animate attributeName="cx" values="976;1056" dur="1.8s" repeatCount="indefinite"/>
+      <animate attributeName="fill-opacity" values="0;1;1;0" keyTimes="0;0.15;0.85;1" dur="1.8s" repeatCount="indefinite"/>
+    </circle>
+
+    <circle cx="1132" cy="168" r="56" fill="#0f172a" stroke="url(#accent)" stroke-width="3"/>
+    <g fill="none" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.6">
+      <ellipse cx="1132" cy="168" rx="22" ry="56"/>
+      <ellipse cx="1132" cy="168" rx="44" ry="56"/>
+      <line x1="1076" y1="168" x2="1188" y2="168"/>
+      <path d="M1084 140 Q1132 152 1180 140"/>
+      <path d="M1084 196 Q1132 184 1180 196"/>
+    </g>
+
+    <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" text-anchor="middle">
+      <text x="875" y="262" fill="#94a3b8">localhost:3000</text>
+      <text x="1132" y="262" fill="#a5f3fc">https://myapp.loca.lt</text>
+    </g>
+  </g>
+</svg>

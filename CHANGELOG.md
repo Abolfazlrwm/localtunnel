@@ -18,6 +18,7 @@ Features
   tunnel on Ctrl+C/SIGTERM and prints errors without stack traces.
 - New `retry` event; `url` is emitted again after the tunnel was registered anew.
 - The `host` option accepts a bare host name such as `loca.lt`.
+- Bundled TypeScript types (`localtunnel.d.ts`).
 
 Fixes
 
@@ -41,6 +42,8 @@ Maintenance
   mock tunnel server and proxies); `npm run test:live` tests against loca.lt.
 - GitHub Actions CI and Dependabot instead of Travis CI; ESLint 10 flat config; npm lockfile
   instead of yarn.lock.
+- New README (English and Persian) with a FAQ, contributing guide, code of conduct, security
+  policy, and issue and pull request templates.
 
 # 2.0.2 (2021-09-18)
 
