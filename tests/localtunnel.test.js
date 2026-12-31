@@ -40,8 +40,6 @@ async function withTunnel(mockOptions, tunnelOptions, fn) {
     await fn(tunnel, mock);
   } finally {
     if (tunnel) {
-      // connections that are still being opened fail once the mock server is gone
-      tunnel.on('error', () => {});
       tunnel.close();
     }
     await mock.close();
@@ -97,7 +95,6 @@ test('supports the callback API', async () => {
       assert.ok(returned instanceof Tunnel);
     });
     assert.equal(tunnel.url, 'https://mock1.mock.test');
-    tunnel.on('error', () => {});
     tunnel.close();
   } finally {
     await mock.close();
@@ -144,7 +141,6 @@ test('retries while the server is unavailable', async () => {
     assert.equal(retries[0].error.message, 'server is restarting');
     assert.equal(mock.registrations.length, 3);
   } finally {
-    tunnel.on('error', () => {});
     tunnel.close();
     await mock.close();
   }
@@ -201,6 +197,76 @@ test('local_host rewrites the Host header of every request on a connection', () 
     assert.match(raw, /GET \/first host=127\.0\.0\.1/);
     assert.match(raw, /GET \/second host=127\.0\.0\.1/);
   }));
+
+test('waits for the local server to start', async () => {
+  const mock = await new MockTunnelServer().start();
+  const port = await unusedPort();
+  const tunnel = await localtunnel({ port, host: mock.host });
+  let lateServer;
+  try {
+    const pending = mock.request('mock1', { path: '/late' });
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    lateServer = await startLocalServer({ port });
+    const response = await pending;
+    assert.equal(response.body, 'GET /late host=mock1.mock.test');
+  } finally {
+    tunnel.close();
+    if (lateServer) {
+      await stopServer(lateServer);
+    }
+    await mock.close();
+  }
+});
+
+test('registers the tunnel again after the server dropped it', async () => {
+  const mock = await new MockTunnelServer().start();
+  const tunnel = new Tunnel({ port: localPort, host: mock.host });
+  try {
+    await openTunnel(tunnel);
+    await mock.request('mock1', { path: '/before' });
+
+    mock.dropTunnel('mock1');
+    const [url] = await once(tunnel, 'url');
+    assert.equal(url, 'https://mock1.mock.test');
+    assert.deepEqual(mock.registrations, ['/?new', '/mock1']);
+
+    const response = await mock.request('mock1', { path: '/again' });
+    assert.equal(response.body, 'GET /again host=mock1.mock.test');
+  } finally {
+    tunnel.close();
+    await mock.close();
+  }
+});
+
+test('retries tunnel connections that the server closes right away', () =>
+  withTunnel({ closeConnections: true }, {}, async (tunnel, mock) => {
+    const [info] = await once(tunnel, 'retry');
+    assert.equal(info.target, `127.0.0.1:${mock.tunnels.get('mock1').port}`);
+    assert.equal(info.error.message, 'the server closed the connection');
+    assert.equal(info.delay, 1000);
+  }));
+
+test('registers the tunnel again when its connections keep failing', async () => {
+  const mock = await new MockTunnelServer({ maxConn: 5 }).start();
+  const tunnel = new Tunnel({ port: localPort, host: mock.host });
+  try {
+    await openTunnel(tunnel);
+    await mock.request('mock1', { path: '/before' });
+    await waitFor(() => mock.connections('mock1') === 5);
+
+    const reconnected = once(tunnel, 'url');
+    mock.rejectConnections('mock1');
+    const [url] = await reconnected;
+    assert.equal(url, 'https://mock1.mock.test');
+    assert.deepEqual(mock.registrations, ['/?new', '/mock1']);
+
+    const response = await mock.request('mock1', { path: '/after' });
+    assert.equal(response.body, 'GET /after host=mock1.mock.test');
+  } finally {
+    tunnel.close();
+    await mock.close();
+  }
+});
 
 test('close() closes all tunnel connections', () =>
   withTunnel({ maxConn: 3 }, {}, async (tunnel, mock) => {
