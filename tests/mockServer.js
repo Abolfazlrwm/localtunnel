@@ -78,6 +78,13 @@ class MockTunnelServer {
   async _handleApi(req, res) {
     const url = new URL(req.url, this.host);
 
+    // like loca.lt: the address the request came from
+    if (url.pathname === '/mytunnelpassword') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(req.socket.remoteAddress.replace(/^::ffff:/, ''));
+      return;
+    }
+
     this.registrations.push(`${url.pathname}${url.search}`);
 
     if (this.failRegistrations > 0) {

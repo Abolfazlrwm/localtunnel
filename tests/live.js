@@ -11,6 +11,7 @@ const { test } = require('node:test');
 
 const localtunnel = require('..');
 const { fetchTunnelPassword } = require('../lib/tunnelPassword');
+const { MockSocksProxy } = require('./mockProxy');
 
 test('serves a local server through loca.lt', async () => {
   const server = http.createServer((req, res) => {
@@ -42,4 +43,16 @@ test('serves a local server through loca.lt', async () => {
 test('finds the tunnel password', async () => {
   const password = await fetchTunnelPassword();
   assert.ok(password && net.isIP(password), `unexpected password: ${password}`);
+});
+
+test('talks to loca.lt over HTTPS through a SOCKS5 proxy', async () => {
+  // a local SOCKS5 proxy that connects directly, to check TLS through a proxy
+  const proxy = await new MockSocksProxy().start();
+  try {
+    const password = await fetchTunnelPassword({ proxy: proxy.url });
+    assert.ok(password && net.isIP(password), `unexpected password: ${password}`);
+    assert.deepEqual(proxy.targets, ['loca.lt:443']);
+  } finally {
+    await proxy.close();
+  }
 });

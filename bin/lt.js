@@ -69,6 +69,11 @@ const parser = yargs(hideBin(process.argv))
     default: true,
     describe: 'Print the tunnel password that loca.lt may ask visitors for (--no-print-password hides it)',
   })
+  .option('proxy', {
+    type: 'string',
+    describe:
+      'Reach the tunnel server through a SOCKS5 or HTTP proxy, e.g. socks5://127.0.0.1:10808',
+  })
   .epilogue(
     'Every option can also be set with an LT_ environment variable, e.g. LT_SUBDOMAIN=myapp.\n' +
       'PORT is used when no port is given.'
@@ -96,6 +101,7 @@ const tunnel = new Tunnel({
   local_key: argv.localKey,
   local_ca: argv.localCa,
   allow_invalid_cert: argv.allowInvalidCert,
+  proxy: argv.proxy,
 });
 
 const fail = message => {
@@ -150,7 +156,7 @@ tunnel.open(err => {
   }
 
   if (argv.printPassword && isPublicServer(argv.host)) {
-    fetchTunnelPassword().then(password => {
+    fetchTunnelPassword({ proxy: argv.proxy }).then(password => {
       if (password) {
         console.log('tunnel password: %s (visitors may be asked for it on their first visit)', password);
       }
