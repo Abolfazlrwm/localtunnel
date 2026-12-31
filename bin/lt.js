@@ -5,6 +5,7 @@ const openurl = require('openurl');
 const yargs = require('yargs');
 
 const localtunnel = require('../localtunnel');
+const { DEFAULT_HOST } = require('../lib/host');
 const { version } = require('../package');
 
 const { argv } = yargs
@@ -17,7 +18,7 @@ const { argv } = yargs
   .option('h', {
     alias: 'host',
     describe: 'Upstream server providing forwarding',
-    default: 'https://localtunnel.me',
+    default: DEFAULT_HOST,
   })
   .option('s', {
     alias: 'subdomain',

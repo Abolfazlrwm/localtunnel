@@ -103,6 +103,13 @@ test('requests the given subdomain', () =>
     assert.equal(tunnel.url, 'https://myapp.mock.test');
   }));
 
+test('rejects an invalid host', async () => {
+  await assert.rejects(
+    localtunnel({ port: localPort, host: 'ftp://example.com' }),
+    /invalid host "ftp:\/\/example.com"/
+  );
+});
+
 test('reports an error when the tunnel port refuses connections', () =>
   withTunnel({ refuseConnections: true }, {}, async tunnel => {
     const [error] = await once(tunnel, 'error');
@@ -120,3 +127,10 @@ test('close() closes all tunnel connections', () =>
     await closed;
     await waitFor(() => mock.connections('mock1') === 0);
   }));
+
+test('does not modify the options object', () => {
+  const options = { port: 1234 };
+  const tunnel = new Tunnel(options);
+  assert.deepEqual(options, { port: 1234 });
+  assert.equal(tunnel.opts.host, 'https://loca.lt');
+});
