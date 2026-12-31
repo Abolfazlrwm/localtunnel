@@ -1,6 +1,6 @@
 {
   "name": "localtunnel",
-  "description": "Expose localhost to the world",
+  "description": "Expose localhost to the world in one command: maintained localtunnel client with proxy support and automatic reconnection",
   "version": "3.0.0",
   "license": "MIT",
   "repository": {
@@ -21,21 +21,30 @@
     "localtunnel",
     "tunnel",
     "localhost",
-    "expose",
+    "expose-localhost",
+    "ngrok",
+    "ngrok-alternative",
+    "reverse-tunnel",
+    "webhook",
+    "webhooks",
     "proxy",
-    "webhook"
+    "socks5",
+    "cli"
   ],
   "main": "./localtunnel.js",
+  "types": "localtunnel.d.ts",
   "bin": {
     "lt": "bin/lt.js"
   },
   "files": [
     "bin/",
     "lib/",
-    "localtunnel.js"
+    "localtunnel.js",
+    "localtunnel.d.ts"
   ],
   "scripts": {
     "lint": "eslint .",
+    "typecheck": "tsc -p tests/types",
     "test": "node --test",
     "test:live": "node --test tests/live.js"
   },
@@ -45,8 +54,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
-    "globals": "^17.15.1"
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20"
