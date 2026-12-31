@@ -28,7 +28,8 @@
   ],
   "scripts": {
     "lint": "eslint .",
-    "test": "node --test"
+    "test": "node --test",
+    "test:live": "node --test tests/live.js"
   },
   "dependencies": {
     "debug": "4.4.3",

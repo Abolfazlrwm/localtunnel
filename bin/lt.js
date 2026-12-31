@@ -5,8 +5,9 @@ const yargs = require('yargs/yargs');
 const { hideBin } = require('yargs/helpers');
 
 const Tunnel = require('../lib/Tunnel');
-const { DEFAULT_HOST } = require('../lib/host');
+const { DEFAULT_HOST, isPublicServer } = require('../lib/host');
 const openUrl = require('../lib/openUrl');
+const { fetchTunnelPassword } = require('../lib/tunnelPassword');
 const { version } = require('../package.json');
 
 const parser = yargs(hideBin(process.argv))
@@ -62,6 +63,11 @@ const parser = yargs(hideBin(process.argv))
   .option('print-requests', {
     type: 'boolean',
     describe: 'Print basic request info',
+  })
+  .option('print-password', {
+    type: 'boolean',
+    default: true,
+    describe: 'Print the tunnel password that loca.lt may ask visitors for (--no-print-password hides it)',
   })
   .epilogue(
     'Every option can also be set with an LT_ environment variable, e.g. LT_SUBDOMAIN=myapp.\n' +
@@ -141,6 +147,14 @@ tunnel.open(err => {
    */
   if (tunnel.cachedUrl) {
     console.log('your cachedUrl is: %s', tunnel.cachedUrl);
+  }
+
+  if (argv.printPassword && isPublicServer(argv.host)) {
+    fetchTunnelPassword().then(password => {
+      if (password) {
+        console.log('tunnel password: %s (visitors may be asked for it on their first visit)', password);
+      }
+    });
   }
 
   if (argv.open) {

@@ -3,7 +3,7 @@
 const assert = require('assert/strict');
 const { test } = require('node:test');
 
-const { DEFAULT_HOST, normalizeHost, hostnameOf } = require('../lib/host');
+const { DEFAULT_HOST, normalizeHost, hostnameOf, isPublicServer } = require('../lib/host');
 const { getOpenCommand } = require('../lib/openUrl');
 
 test('the default server is loca.lt', () => {
@@ -22,6 +22,14 @@ test('normalizeHost accepts urls and bare host names', () => {
 test('hostnameOf removes IPv6 brackets', () => {
   assert.equal(hostnameOf('https://loca.lt'), 'loca.lt');
   assert.equal(hostnameOf('http://[::1]:3000'), '::1');
+});
+
+test('isPublicServer recognises loca.lt', () => {
+  assert.equal(isPublicServer('https://loca.lt'), true);
+  assert.equal(isPublicServer('loca.lt'), true);
+  assert.equal(isPublicServer('https://localtunnel.me'), true);
+  assert.equal(isPublicServer('https://notloca.lt'), false);
+  assert.equal(isPublicServer('http://127.0.0.1:1234'), false);
 });
 
 test('getOpenCommand picks the browser launcher of each platform', () => {
