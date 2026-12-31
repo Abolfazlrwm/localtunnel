@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('assert/strict');
+const http = require('http');
 const { once } = require('events');
 const { test, before, after } = require('node:test');
 
@@ -10,6 +11,7 @@ const {
   MockTunnelServer,
   startLocalServer,
   stopServer,
+  unusedPort,
   waitFor,
 } = require('./mockServer');
 
@@ -22,6 +24,12 @@ before(async () => {
 });
 
 after(() => stopServer(localServer));
+
+function openTunnel(tunnel) {
+  return new Promise((resolve, reject) => {
+    tunnel.open(err => (err ? reject(err) : resolve(tunnel)));
+  });
+}
 
 // Starts a mock server and opens a tunnel to it; both are closed afterwards.
 async function withTunnel(mockOptions, tunnelOptions, fn) {
@@ -102,6 +110,70 @@ test('requests the given subdomain', () =>
     assert.equal(tunnel.clientId, 'myapp');
     assert.equal(tunnel.url, 'https://myapp.mock.test');
   }));
+
+test('fails right away when the server refuses the subdomain', async () => {
+  const mock = await new MockTunnelServer().start();
+  try {
+    const started = Date.now();
+    await assert.rejects(
+      localtunnel({ port: localPort, host: mock.host, subdomain: 'Not_Valid' }),
+      /^Error: Invalid subdomain/
+    );
+    assert.ok(Date.now() - started < 2000, 'should not retry');
+    assert.deepEqual(mock.registrations, ['/Not_Valid']);
+  } finally {
+    await mock.close();
+  }
+});
+
+test('retries while the server is unavailable', async () => {
+  const mock = await new MockTunnelServer({ failRegistrations: 2 }).start();
+  const tunnel = new Tunnel({ port: localPort, host: mock.host });
+  const retries = [];
+  tunnel.on('retry', info => retries.push(info));
+  try {
+    await openTunnel(tunnel);
+    assert.equal(tunnel.url, 'https://mock1.mock.test');
+    assert.deepEqual(
+      retries.map(({ attempt, delay }) => [attempt, delay]),
+      [
+        [1, 1000],
+        [2, 2000],
+      ]
+    );
+    assert.equal(retries[0].error.message, 'server is restarting');
+    assert.equal(mock.registrations.length, 3);
+  } finally {
+    tunnel.on('error', () => {});
+    tunnel.close();
+    await mock.close();
+  }
+});
+
+test('retries while the server cannot be reached', async () => {
+  const port = await unusedPort();
+  const tunnel = new Tunnel({ port: localPort, host: `http://127.0.0.1:${port}` });
+  const opening = openTunnel(tunnel);
+  const [info] = await once(tunnel, 'retry');
+  assert.equal(info.error.code, 'ECONNREFUSED');
+  assert.equal(info.target, `http://127.0.0.1:${port}`);
+  tunnel.close();
+  await assert.rejects(opening, /closed before it was established/);
+});
+
+test('fails when the host is not a localtunnel server', async () => {
+  const server = http.createServer((req, res) => res.end('<html>hello</html>'));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    await assert.rejects(
+      localtunnel({ port: localPort, host: `http://127.0.0.1:${server.address().port}` }),
+      /did not answer like a localtunnel server/
+    );
+  } finally {
+    await stopServer(server);
+  }
+});
 
 test('rejects an invalid host', async () => {
   await assert.rejects(
