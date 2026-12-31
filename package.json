@@ -1,35 +1,54 @@
 {
   "name": "localtunnel",
   "description": "Expose localhost to the world",
-  "version": "2.0.2",
+  "version": "3.0.0",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git://github.com/localtunnel/localtunnel.git"
+    "url": "git+https://github.com/Abolfazlrwm/localtunnel.git"
   },
-  "author": "Roman Shtylman <shtylman@gmail.com>",
+  "homepage": "https://github.com/Abolfazlrwm/localtunnel#readme",
+  "bugs": {
+    "url": "https://github.com/Abolfazlrwm/localtunnel/issues"
+  },
+  "author": "Abolfazl Ranjbaran (https://github.com/Abolfazlrwm)",
   "contributors": [
     "Roman Shtylman <shtylman@gmail.com>",
     "Gert Hengeveld <gert@hichroma.com>",
     "Tom Coleman <tom@hichroma.com>"
   ],
+  "keywords": [
+    "localtunnel",
+    "tunnel",
+    "localhost",
+    "expose",
+    "proxy",
+    "webhook"
+  ],
   "main": "./localtunnel.js",
   "bin": {
     "lt": "bin/lt.js"
   },
+  "files": [
+    "bin/",
+    "lib/",
+    "localtunnel.js"
+  ],
   "scripts": {
-    "test": "mocha --reporter list --timeout 60000 -- *.spec.js"
+    "lint": "eslint .",
+    "test": "node --test",
+    "test:live": "node --test tests/live.js"
   },
   "dependencies": {
-    "axios": "0.21.4",
-    "debug": "4.3.2",
-    "openurl": "1.1.1",
-    "yargs": "17.1.1"
+    "debug": "4.4.3",
+    "yargs": "17.7.3"
   },
   "devDependencies": {
-    "mocha": "~9.1.1"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   },
   "engines": {
-    "node": ">=8.3.0"
+    "node": ">=20"
   }
 }

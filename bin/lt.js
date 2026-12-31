@@ -1,87 +1,150 @@
 #!/usr/bin/env node
-/* eslint-disable no-console */
+'use strict';
 
-const openurl = require('openurl');
-const yargs = require('yargs');
+const yargs = require('yargs/yargs');
+const { hideBin } = require('yargs/helpers');
 
-const localtunnel = require('../localtunnel');
-const { version } = require('../package');
+const Tunnel = require('../lib/Tunnel');
+const { DEFAULT_HOST, isPublicServer } = require('../lib/host');
+const openUrl = require('../lib/openUrl');
+const { fetchTunnelPassword } = require('../lib/tunnelPassword');
+const { version } = require('../package.json');
 
-const { argv } = yargs
-  .usage('Usage: lt --port [num] <options>')
-  .env(true)
-  .option('p', {
-    alias: 'port',
-    describe: 'Internal HTTP server port',
+const parser = yargs(hideBin(process.argv))
+  .usage('Usage: lt --port <number> [options]')
+  // every option can also be given as an LT_ environment variable (LT_PORT, LT_SUBDOMAIN, ...)
+  .env('LT')
+  .option('port', {
+    alias: 'p',
+    type: 'number',
+    describe: 'Internal HTTP server port (defaults to the PORT environment variable)',
   })
-  .option('h', {
-    alias: 'host',
+  .option('host', {
+    alias: 'h',
+    type: 'string',
     describe: 'Upstream server providing forwarding',
-    default: 'https://localtunnel.me',
+    default: DEFAULT_HOST,
   })
-  .option('s', {
-    alias: 'subdomain',
+  .option('subdomain', {
+    alias: 's',
+    type: 'string',
     describe: 'Request this subdomain',
   })
-  .option('l', {
-    alias: 'local-host',
+  .option('local-host', {
+    alias: 'l',
+    type: 'string',
     describe: 'Tunnel traffic to this host instead of localhost, override Host header to this host',
   })
   .option('local-https', {
+    type: 'boolean',
     describe: 'Tunnel traffic to a local HTTPS server',
   })
   .option('local-cert', {
+    type: 'string',
     describe: 'Path to certificate PEM file for local HTTPS server',
   })
   .option('local-key', {
+    type: 'string',
     describe: 'Path to certificate key file for local HTTPS server',
   })
   .option('local-ca', {
+    type: 'string',
     describe: 'Path to certificate authority file for self-signed certificates',
   })
   .option('allow-invalid-cert', {
+    type: 'boolean',
     describe: 'Disable certificate checks for your local HTTPS server (ignore cert/key/ca options)',
   })
-  .options('o', {
-    alias: 'open',
+  .option('open', {
+    alias: 'o',
+    type: 'boolean',
     describe: 'Opens the tunnel URL in your browser',
   })
   .option('print-requests', {
+    type: 'boolean',
     describe: 'Print basic request info',
   })
-  .require('port')
-  .boolean('local-https')
-  .boolean('allow-invalid-cert')
-  .boolean('print-requests')
+  .option('print-password', {
+    type: 'boolean',
+    default: true,
+    describe: 'Print the tunnel password that loca.lt may ask visitors for (--no-print-password hides it)',
+  })
+  .option('proxy', {
+    type: 'string',
+    describe:
+      'Reach the tunnel server through a SOCKS5 or HTTP proxy, e.g. socks5://127.0.0.1:10808',
+  })
+  .epilogue(
+    'Every option can also be set with an LT_ environment variable, e.g. LT_SUBDOMAIN=myapp.\n' +
+      'PORT is used when no port is given.'
+  )
   .help('help', 'Show this help and exit')
   .version(version);
 
-if (typeof argv.port !== 'number') {
-  yargs.showHelp();
-  console.error('\nInvalid argument: `port` must be a number');
+const argv = parser.parseSync();
+
+const rawPort = argv.port !== undefined ? argv.port : process.env.PORT;
+const port = Number(rawPort);
+if (rawPort === undefined || rawPort === '' || !Number.isInteger(port) || port < 1 || port > 65535) {
+  parser.showHelp();
+  console.error('\nInvalid argument: `port` must be a number between 1 and 65535');
   process.exit(1);
 }
 
-(async () => {
-  const tunnel = await localtunnel({
-    port: argv.port,
-    host: argv.host,
-    subdomain: argv.subdomain,
-    local_host: argv.localHost,
-    local_https: argv.localHttps,
-    local_cert: argv.localCert,
-    local_key: argv.localKey,
-    local_ca: argv.localCa,
-    allow_invalid_cert: argv.allowInvalidCert,
-  }).catch(err => {
-    throw err;
-  });
+const tunnel = new Tunnel({
+  port,
+  host: argv.host,
+  subdomain: argv.subdomain,
+  local_host: argv.localHost,
+  local_https: argv.localHttps,
+  local_cert: argv.localCert,
+  local_key: argv.localKey,
+  local_ca: argv.localCa,
+  allow_invalid_cert: argv.allowInvalidCert,
+  proxy: argv.proxy,
+});
 
-  tunnel.on('error', err => {
-    throw err;
-  });
+const fail = message => {
+  console.error(`error: ${message}`);
+  tunnel.close();
+  process.exit(1);
+};
+
+// while the server cannot be reached, say so at most once a minute
+const NOTICE_INTERVAL_MS = 60000;
+let lastNoticeAt = 0;
+tunnel.on('retry', ({ error, target }) => {
+  if (Date.now() - lastNoticeAt >= NOTICE_INTERVAL_MS) {
+    lastNoticeAt = Date.now();
+    console.error(`could not reach ${target} (${error.message}), retrying...`);
+  }
+});
+
+tunnel.on('error', err => {
+  fail(err.message);
+});
+
+const shutdown = () => {
+  tunnel.close();
+  process.exit(0);
+};
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+
+tunnel.open(err => {
+  if (err) {
+    fail(err.message);
+    return;
+  }
+  lastNoticeAt = 0;
 
   console.log('your url is: %s', tunnel.url);
+
+  if (argv.subdomain && tunnel.clientId !== argv.subdomain) {
+    console.error(
+      `note: the subdomain "${argv.subdomain}" was not available, you got "${tunnel.clientId}" instead`
+    );
+  }
 
   /**
    * `cachedUrl` is set when using a proxy server that support resource caching.
@@ -92,13 +155,36 @@ if (typeof argv.port !== 'number') {
     console.log('your cachedUrl is: %s', tunnel.cachedUrl);
   }
 
-  if (argv.open) {
-    openurl.open(tunnel.url);
+  if (argv.printPassword && isPublicServer(argv.host)) {
+    fetchTunnelPassword({ proxy: argv.proxy }).then(password => {
+      if (password) {
+        console.log('tunnel password: %s (visitors may be asked for it on their first visit)', password);
+      }
+    });
   }
 
-  if (argv['print-requests']) {
+  if (argv.open) {
+    openUrl(tunnel.url).then(openError => {
+      if (openError) {
+        console.error(`could not open a browser: ${openError.message}`);
+      }
+    });
+  }
+
+  if (argv.printRequests) {
     tunnel.on('request', info => {
       console.log(new Date().toString(), info.method, info.path);
     });
   }
-})();
+
+  // `url` fires when the first connection is up, and again after the tunnel had to be
+  // registered anew (for example after the computer was asleep)
+  let urlEvents = 0;
+  tunnel.on('url', url => {
+    urlEvents += 1;
+    if (urlEvents > 1) {
+      lastNoticeAt = 0;
+      console.log('tunnel reconnected, your url is: %s', url);
+    }
+  });
+});
