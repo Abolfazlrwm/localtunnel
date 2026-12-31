@@ -20,6 +20,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
 
   test:
     name: test (Node ${{ matrix.node-version }}, ${{ matrix.os }})

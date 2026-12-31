@@ -18,16 +18,19 @@
     "Tom Coleman <tom@hichroma.com>"
   ],
   "main": "./localtunnel.js",
+  "types": "localtunnel.d.ts",
   "bin": {
     "lt": "bin/lt.js"
   },
   "files": [
     "bin/",
     "lib/",
-    "localtunnel.js"
+    "localtunnel.js",
+    "localtunnel.d.ts"
   ],
   "scripts": {
     "lint": "eslint .",
+    "typecheck": "tsc -p tests/types",
     "test": "node --test",
     "test:live": "node --test tests/live.js"
   },
@@ -37,8 +40,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
-    "globals": "^17.15.1"
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20"
