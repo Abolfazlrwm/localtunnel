@@ -191,6 +191,17 @@ test('reports an error when the tunnel port refuses connections', () =>
     );
   }));
 
+test('local_host rewrites the Host header of every request on a connection', () =>
+  withTunnel({}, { local_host: '127.0.0.1' }, async (tunnel, mock) => {
+    const raw = await mock.rawRequest(
+      'mock1',
+      'GET /first HTTP/1.1\r\nHost: mock1.mock.test\r\n\r\n' +
+        'GET /second HTTP/1.1\r\nHost: mock1.mock.test\r\nConnection: close\r\n\r\n'
+    );
+    assert.match(raw, /GET \/first host=127\.0\.0\.1/);
+    assert.match(raw, /GET \/second host=127\.0\.0\.1/);
+  }));
+
 test('close() closes all tunnel connections', () =>
   withTunnel({ maxConn: 3 }, {}, async (tunnel, mock) => {
     await waitFor(() => mock.connections('mock1') === 3);
