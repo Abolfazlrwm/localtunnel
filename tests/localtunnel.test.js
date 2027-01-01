@@ -329,6 +329,7 @@ test('registers the tunnel again when its connections keep failing', async () =>
 test('auth answers requests without the credentials with 401', async () => {
   // a local server that tells whether it saw an Authorization header
   const echo = http.createServer((req, res) => {
+    res.setHeader('content-type', 'text/plain');
     res.end(`${req.method} ${req.url} auth=${req.headers.authorization || 'none'}`);
   });
   echo.listen(0, '127.0.0.1');

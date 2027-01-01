@@ -1,0 +1,5 @@
+name: CodeQL configuration
+
+# third-party code, compiled from its upstream source; see lib/vendor/qrcodegen.js
+paths-ignore:
+  - lib/vendor

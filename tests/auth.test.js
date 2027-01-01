@@ -25,6 +25,8 @@ test('basicAuthChecker accepts only the right credentials', () => {
   assert.equal(check(basic('admin:p\u00e4ss:word')), true);
   assert.equal(check(`basic ${Buffer.from('admin:p\u00e4ss:word').toString('base64')}`), true);
   assert.equal(check(basic('admin:wrong')), false);
+  assert.equal(check(basic('admin:p\u00e4ss')), false);
+  assert.equal(check(basic('admin:p\u00e4ss:word!')), false);
   assert.equal(check(basic('Admin:p\u00e4ss:word')), false);
   assert.equal(check('Bearer abc'), false);
   assert.equal(check('Basic not base64!'), false);
