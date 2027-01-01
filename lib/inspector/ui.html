@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>localtunnel inspector</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cpath fill='%23e8590c' fill-rule='evenodd' d='M12 116V68a52 52 0 0 1 104 0v48zM40 116V72a24 24 0 0 1 48 0v44z'/%3E%3Ccircle cx='64' cy='95' r='8' fill='%23ffa94d'/%3E%3C/svg%3E">
-<script>
+<script nonce="__CSP_NONCE__">
   // pick the theme before the page is drawn: ?theme=, then the saved choice, then the system setting
   (() => {
     let theme = new URLSearchParams(location.search).get('theme');
@@ -23,7 +23,7 @@
     document.documentElement.dataset.theme = theme;
   })();
 </script>
-<style>
+<style nonce="__CSP_NONCE__">
   :root {
     --accent: #e8590c;
     --accent-text: #c2410c;
@@ -442,7 +442,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script>
+<script nonce="__CSP_NONCE__">
 (() => {
   'use strict';
 

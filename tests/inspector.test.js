@@ -222,7 +222,7 @@ test('the page is served with a strict content security policy', async () => {
     assert.match(page.headers['content-security-policy'], /frame-ancestors 'none'/);
     assert.ok(page.body.includes(`<script nonce="${nonce}">`));
     assert.ok(page.body.includes(`<style nonce="${nonce}">`));
-    assert.doesNotMatch(page.body, /<script>/);
+    assert.ok(!page.body.includes('__CSP_NONCE__'));
     assert.equal(page.headers['x-content-type-options'], 'nosniff');
 
     const again = await call(inspector.port, { path: '/' });

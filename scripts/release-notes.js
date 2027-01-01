@@ -14,8 +14,8 @@ const packageJson = require('../package.json');
 // The lines under "# <version>" up to the next version heading.
 function changelogSection(changelog, version) {
   const lines = changelog.split(/\r?\n/);
-  const heading = new RegExp(`^# ${version.replace(/[.+]/g, '\\$&')}(?:\\s|$)`);
-  const start = lines.findIndex(line => heading.test(line));
+  const heading = `# ${version}`;
+  const start = lines.findIndex(line => line === heading || line.startsWith(`${heading} `));
   if (start === -1) {
     return null;
   }
