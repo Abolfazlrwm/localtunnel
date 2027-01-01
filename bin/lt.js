@@ -6,6 +6,7 @@ const { hideBin } = require('yargs/helpers');
 
 const Tunnel = require('../lib/Tunnel');
 const { DEFAULT_HOST, isPublicServer } = require('../lib/host');
+const { startInspector, DEFAULT_PORT: INSPECTOR_PORT, BODY_LIMIT } = require('../lib/inspector');
 const openUrl = require('../lib/openUrl');
 const { createReporter } = require('../lib/reporter');
 const { useColors } = require('../lib/terminal');
@@ -62,6 +63,11 @@ const parser = yargs(hideBin(process.argv))
     type: 'boolean',
     describe: 'Opens the tunnel URL in your browser',
   })
+  .option('inspect', {
+    alias: 'i',
+    type: 'string',
+    describe: `Inspect requests in your browser at http://127.0.0.1:${INSPECTOR_PORT} (--inspect <port> picks the port)`,
+  })
   .option('print-requests', {
     type: 'boolean',
     describe:
@@ -98,6 +104,24 @@ if (rawPort === undefined || rawPort === '' || !Number.isInteger(port) || port <
   process.exit(1);
 }
 
+// --inspect alone uses the default port (or the next free one), --inspect <port> that port
+function parseInspect(value) {
+  if (value === undefined || value === false || value === 'false') {
+    return null;
+  }
+  if (value === '' || value === true || value === 'true') {
+    return { port: INSPECTOR_PORT, fallback: true };
+  }
+  const inspectPort = Number(value);
+  if (!Number.isInteger(inspectPort) || inspectPort < 0 || inspectPort > 65535) {
+    parser.showHelp();
+    console.error('\nInvalid argument: `inspect` must be a port number between 0 and 65535');
+    process.exit(1);
+  }
+  return { port: inspectPort, fallback: false };
+}
+const inspect = parseInspect(argv.inspect);
+
 // how long the terminal banner waits for the tunnel password before showing up without it
 const PASSWORD_WAIT_MS = 2500;
 
@@ -129,7 +153,10 @@ const tunnel = new Tunnel({
   local_ca: argv.localCa,
   allow_invalid_cert: argv.allowInvalidCert,
   proxy: argv.proxy,
+  // the inspector shows the beginning of each body
+  capture_body_limit: inspect ? BODY_LIMIT : 0,
 });
+let inspector = null;
 
 const fail = message => {
   reporter.error(message);
@@ -153,66 +180,109 @@ tunnel.on('error', err => {
 
 const shutdown = () => {
   tunnel.close();
+  if (inspector) {
+    inspector.close();
+  }
   process.exit(0);
 };
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-tunnel.open(async err => {
-  if (err) {
-    fail(err.message);
-    return;
-  }
-  lastNoticeAt = 0;
+// registers the tunnel, then prints the banner and follows the tunnel
+function openTunnel() {
+  tunnel.open(async err => {
+    if (err) {
+      fail(err.message);
+      return;
+    }
+    lastNoticeAt = 0;
+    if (inspector) {
+      inspector.setStatus({ url: tunnel.url });
+    }
 
-  if (argv.subdomain && tunnel.clientId !== argv.subdomain) {
-    reporter.note(
-      `the subdomain "${argv.subdomain}" was not available, you got "${tunnel.clientId}" instead`
-    );
-  }
+    if (argv.subdomain && tunnel.clientId !== argv.subdomain) {
+      reporter.note(
+        `the subdomain "${argv.subdomain}" was not available, you got "${tunnel.clientId}" instead`
+      );
+    }
 
-  const passwordLookup =
-    argv.printPassword && isPublicServer(argv.host)
-      ? fetchTunnelPassword({ proxy: argv.proxy })
-      : Promise.resolve(null);
-  const password = reporter.waitsForPassword
-    ? await Promise.race([passwordLookup, delay(PASSWORD_WAIT_MS)])
-    : null;
+    const passwordLookup =
+      argv.printPassword && isPublicServer(argv.host)
+        ? fetchTunnelPassword({ proxy: argv.proxy })
+        : Promise.resolve(null);
+    const password = reporter.waitsForPassword
+      ? await Promise.race([passwordLookup, delay(PASSWORD_WAIT_MS)])
+      : null;
 
-  /**
-   * `cachedUrl` is set when using a proxy server that support resource caching.
-   * This URL generally remains available after the tunnel itself has closed.
-   * @see https://github.com/localtunnel/localtunnel/pull/319#discussion_r319846289
-   */
-  reporter.ready({ url: tunnel.url, cachedUrl: tunnel.cachedUrl, local: localUrl, password });
-  if (!password) {
+    /**
+     * `cachedUrl` is set when using a proxy server that support resource caching.
+     * This URL generally remains available after the tunnel itself has closed.
+     * @see https://github.com/localtunnel/localtunnel/pull/319#discussion_r319846289
+     */
+    reporter.ready({
+      url: tunnel.url,
+      cachedUrl: tunnel.cachedUrl,
+      local: localUrl,
+      inspector: inspector ? inspector.url : undefined,
+      password,
+    });
     passwordLookup.then(found => {
-      if (found) {
+      if (found && inspector) {
+        inspector.setStatus({ password: found });
+      }
+      if (found && !password) {
         reporter.password(found);
       }
     });
-  }
 
-  if (argv.open) {
-    openUrl(tunnel.url).then(openError => {
-      if (openError) {
-        reporter.warn(`could not open a browser: ${openError.message}`);
+    if (argv.open) {
+      openUrl(tunnel.url).then(openError => {
+        if (openError) {
+          reporter.warn(`could not open a browser: ${openError.message}`);
+        }
+      });
+    }
+
+    if (printRequests) {
+      tunnel.on('response', exchange => reporter.exchange(exchange));
+    }
+
+    // `url` fires when the first connection is up, and again after the tunnel had to be
+    // registered anew (for example after the computer was asleep)
+    let urlEvents = 0;
+    tunnel.on('url', url => {
+      urlEvents += 1;
+      if (urlEvents > 1) {
+        lastNoticeAt = 0;
+        if (inspector) {
+          inspector.setStatus({ url });
+        }
+        reporter.reconnected(url);
       }
     });
-  }
-
-  if (printRequests) {
-    tunnel.on('response', exchange => reporter.exchange(exchange));
-  }
-
-  // `url` fires when the first connection is up, and again after the tunnel had to be
-  // registered anew (for example after the computer was asleep)
-  let urlEvents = 0;
-  tunnel.on('url', url => {
-    urlEvents += 1;
-    if (urlEvents > 1) {
-      lastNoticeAt = 0;
-      reporter.reconnected(url);
-    }
   });
-});
+}
+
+if (inspect) {
+  // start the inspector first, so that it sees the very first request
+  startInspector({
+    tunnel,
+    port: inspect.port,
+    fallback: inspect.fallback,
+    status: { version, local: localUrl },
+  }).then(
+    started => {
+      inspector = started;
+      openTunnel();
+    },
+    err => {
+      fail(
+        err.code === 'EADDRINUSE'
+          ? `cannot start the inspector: port ${inspect.port} is already in use`
+          : `cannot start the inspector: ${err.message}`
+      );
+    }
+  );
+} else {
+  openTunnel();
+}

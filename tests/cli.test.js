@@ -190,6 +190,27 @@ test('--json prints the url and each request as JSON lines', async () => {
   }
 });
 
+test('--inspect starts the inspector and reports its address', async () => {
+  const lt = startLt(['--port', String(localPort), '--host', mock.host, '--json', '--inspect', '0']);
+  try {
+    await lt.waitFor(/"type":"ready".*\n/);
+    const ready = JSON.parse(lt.output.stdout.split('\n')[0]);
+    assert.match(ready.inspector, /^http:\/\/127\.0\.0\.1:\d+$/);
+    const status = await (await fetch(`${ready.inspector}/api/status`)).json();
+    assert.equal(status.url, ready.url);
+    assert.equal(status.local, `http://localhost:${localPort}`);
+    assert.equal(status.version, version);
+  } finally {
+    await lt.stop();
+  }
+});
+
+test('exits with an error for an invalid inspector port', async () => {
+  const result = await runLt(['--port', String(localPort), '--host', mock.host, '--inspect', 'abc']);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /`inspect` must be a port number between 0 and 65535/);
+});
+
 test('prints the version', async () => {
   const result = await runLt(['--version']);
   assert.equal(result.code, 0);
