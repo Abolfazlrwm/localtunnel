@@ -41,6 +41,7 @@ Run your working copy with `node bin/lt.js --port 3000`, or run `npm link` to ge
 | `lib/proxy.js`, `lib/request.js` | SOCKS5 and HTTP CONNECT proxies, and the HTTP client |
 | `lib/host.js`, `lib/tunnelPassword.js`, `lib/openUrl.js` | small helpers |
 | `tests/` | `node:test` suites; `mockServer.js` and `mockProxy.js` stand in for the real servers |
+| `scripts/release-notes.js` | the release notes of a version, taken from `CHANGELOG.md` |
 
 ## Pull requests
 
@@ -51,12 +52,14 @@ Run your working copy with `node bin/lt.js --port 3000`, or run `npm link` to ge
 5. Follow the existing style (`.prettierrc.json`, `.editorconfig`) and make sure `npm test`, `npm run lint` and `npm run typecheck` pass.
 6. Update `README.md` (and `README.fa.md` if you can) for user-facing changes, and add a line to `CHANGELOG.md`.
 
-CI runs the tests on Linux and Windows with Node.js 20, 22, 24 and 26.
+CI runs the tests on Linux and Windows with Node.js 20, 22, 24 and 26; CodeQL scans the code and the workflows.
 
 ## Releasing (maintainers)
 
-1. `npm version <major|minor|patch> --no-git-tag-version`, then move the changelog entries under the new version.
-2. Commit, tag and push: `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push --follow-tags`.
-3. Publish the release notes: `gh release create vX.Y.Z --notes-file <file>`.
+1. Run `npm version <major|minor|patch> --no-git-tag-version` and move the changelog entries under a new `# X.Y.Z (date)` heading.
+2. Commit, push to `main` and wait for CI to pass.
+3. Tag the commit and push the tag: `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
+
+The [release workflow](.github/workflows/release.yml) then tests the tagged commit, checks the tag against `package.json` and publishes the GitHub release with the notes from `CHANGELOG.md` (see `scripts/release-notes.js`) and the packed package attached.
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE) and that you follow the [Code of Conduct](CODE_OF_CONDUCT.md).
