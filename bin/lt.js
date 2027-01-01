@@ -7,6 +7,8 @@ const { hideBin } = require('yargs/helpers');
 const Tunnel = require('../lib/Tunnel');
 const { DEFAULT_HOST, isPublicServer } = require('../lib/host');
 const openUrl = require('../lib/openUrl');
+const { createReporter } = require('../lib/reporter');
+const { useColors } = require('../lib/terminal');
 const { fetchTunnelPassword } = require('../lib/tunnelPassword');
 const { version } = require('../package.json');
 
@@ -62,7 +64,7 @@ const parser = yargs(hideBin(process.argv))
   })
   .option('print-requests', {
     type: 'boolean',
-    describe: 'Print basic request info',
+    describe: 'Log every request with its status, duration and size (on by default in a terminal)',
   })
   .option('print-password', {
     type: 'boolean',
@@ -91,6 +93,23 @@ if (rawPort === undefined || rawPort === '' || !Number.isInteger(port) || port <
   process.exit(1);
 }
 
+// how long the terminal banner waits for the tunnel password before showing up without it
+const PASSWORD_WAIT_MS = 2500;
+
+const interactive = Boolean(process.stdout.isTTY);
+const reporter = createReporter({
+  mode: interactive ? 'pretty' : 'plain',
+  colors: useColors(process.stdout),
+  version,
+});
+const printRequests = argv.printRequests !== undefined ? argv.printRequests : interactive;
+const localUrl = `${argv.localHttps ? 'https' : 'http'}://${argv.localHost || 'localhost'}:${port}`;
+
+const delay = milliseconds =>
+  new Promise(resolve => {
+    setTimeout(resolve, milliseconds, null).unref();
+  });
+
 const tunnel = new Tunnel({
   port,
   host: argv.host,
@@ -105,7 +124,7 @@ const tunnel = new Tunnel({
 });
 
 const fail = message => {
-  console.error(`error: ${message}`);
+  reporter.error(message);
   tunnel.close();
   process.exit(1);
 };
@@ -116,7 +135,7 @@ let lastNoticeAt = 0;
 tunnel.on('retry', ({ error, target }) => {
   if (Date.now() - lastNoticeAt >= NOTICE_INTERVAL_MS) {
     lastNoticeAt = Date.now();
-    console.error(`could not reach ${target} (${error.message}), retrying...`);
+    reporter.warn(`could not reach ${target} (${error.message}), retrying...`);
   }
 });
 
@@ -131,34 +150,37 @@ const shutdown = () => {
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-tunnel.open(err => {
+tunnel.open(async err => {
   if (err) {
     fail(err.message);
     return;
   }
   lastNoticeAt = 0;
 
-  console.log('your url is: %s', tunnel.url);
-
   if (argv.subdomain && tunnel.clientId !== argv.subdomain) {
-    console.error(
-      `note: the subdomain "${argv.subdomain}" was not available, you got "${tunnel.clientId}" instead`
+    reporter.note(
+      `the subdomain "${argv.subdomain}" was not available, you got "${tunnel.clientId}" instead`
     );
   }
+
+  const passwordLookup =
+    argv.printPassword && isPublicServer(argv.host)
+      ? fetchTunnelPassword({ proxy: argv.proxy })
+      : Promise.resolve(null);
+  const password = reporter.waitsForPassword
+    ? await Promise.race([passwordLookup, delay(PASSWORD_WAIT_MS)])
+    : null;
 
   /**
    * `cachedUrl` is set when using a proxy server that support resource caching.
    * This URL generally remains available after the tunnel itself has closed.
    * @see https://github.com/localtunnel/localtunnel/pull/319#discussion_r319846289
    */
-  if (tunnel.cachedUrl) {
-    console.log('your cachedUrl is: %s', tunnel.cachedUrl);
-  }
-
-  if (argv.printPassword && isPublicServer(argv.host)) {
-    fetchTunnelPassword({ proxy: argv.proxy }).then(password => {
-      if (password) {
-        console.log('tunnel password: %s (visitors may be asked for it on their first visit)', password);
+  reporter.ready({ url: tunnel.url, cachedUrl: tunnel.cachedUrl, local: localUrl, password });
+  if (!password) {
+    passwordLookup.then(found => {
+      if (found) {
+        reporter.password(found);
       }
     });
   }
@@ -166,15 +188,13 @@ tunnel.open(err => {
   if (argv.open) {
     openUrl(tunnel.url).then(openError => {
       if (openError) {
-        console.error(`could not open a browser: ${openError.message}`);
+        reporter.warn(`could not open a browser: ${openError.message}`);
       }
     });
   }
 
-  if (argv.printRequests) {
-    tunnel.on('request', info => {
-      console.log(new Date().toString(), info.method, info.path);
-    });
+  if (printRequests) {
+    tunnel.on('response', exchange => reporter.exchange(exchange));
   }
 
   // `url` fires when the first connection is up, and again after the tunnel had to be
@@ -184,7 +204,7 @@ tunnel.open(err => {
     urlEvents += 1;
     if (urlEvents > 1) {
       lastNoticeAt = 0;
-      console.log('tunnel reconnected, your url is: %s', url);
+      reporter.reconnected(url);
     }
   });
 });

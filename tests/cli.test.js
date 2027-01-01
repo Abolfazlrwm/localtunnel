@@ -3,9 +3,10 @@
 const assert = require('assert/strict');
 const path = require('path');
 const { spawn } = require('child_process');
+const { once } = require('events');
 const { test, before, after } = require('node:test');
 
-const { MockTunnelServer, startLocalServer, stopServer } = require('./mockServer');
+const { MockTunnelServer, startLocalServer, stopServer, waitFor } = require('./mockServer');
 const { version } = require('../package.json');
 
 const LT = path.join(__dirname, '..', 'bin', 'lt.js');
@@ -15,7 +16,7 @@ const LT = path.join(__dirname, '..', 'bin', 'lt.js');
 function cleanEnv(extra) {
   const env = {};
   for (const [name, value] of Object.entries(process.env)) {
-    if (!/^(LT_.*|PORT|HOST|DEBUG)$/i.test(name)) {
+    if (!/^(LT_.*|PORT|HOST|DEBUG|NO_COLOR|FORCE_COLOR)$/i.test(name)) {
       env[name] = value;
     }
   }
@@ -49,6 +50,37 @@ function runLt(args, { env = {}, until, timeoutMs = 20000 } = {}) {
       resolve({ code, stdout, stderr });
     });
   });
+}
+
+// Starts lt in the background; waitFor() resolves once its output matches a pattern.
+function startLt(args, { env = {} } = {}) {
+  const child = spawn(process.execPath, [LT, ...args], { env: cleanEnv(env) });
+  const output = { stdout: '', stderr: '' };
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
+  child.stdout.on('data', data => {
+    output.stdout += data;
+  });
+  child.stderr.on('data', data => {
+    output.stderr += data;
+  });
+  const closed = once(child, 'close');
+  return {
+    output,
+    async waitFor(pattern, timeoutMs = 20000) {
+      try {
+        await waitFor(() => pattern.test(output.stdout), { timeoutMs });
+      } catch {
+        throw new Error(`lt never printed ${pattern}\nstdout: ${output.stdout}\nstderr: ${output.stderr}`);
+      }
+      return output.stdout.match(pattern);
+    },
+    async stop() {
+      child.kill();
+      await closed;
+      return output;
+    },
+  };
 }
 
 let localServer;
@@ -113,6 +145,19 @@ test('exits with the server message when the subdomain is refused', async () => 
   ]);
   assert.equal(result.code, 1);
   assert.match(result.stderr, /^error: Invalid subdomain/m);
+});
+
+test('--print-requests logs each request with its status, duration and size', async () => {
+  const lt = startLt(['--port', String(localPort), '--host', mock.host, '--print-requests']);
+  try {
+    const [, id] = await lt.waitFor(/your url is: https:\/\/(\w+)\.mock\.test\n/);
+    const response = await mock.request(id, { path: '/logged?x=1' });
+    assert.equal(response.status, 200);
+    await lt.waitFor(/\/logged\?x=1\n/);
+    assert.match(lt.output.stdout, /^\d\d:\d\d:\d\d\s+200\s+GET\s+\d+ ms\s+\d+ B\s+\/logged\?x=1$/m);
+  } finally {
+    await lt.stop();
+  }
 });
 
 test('prints the version', async () => {
