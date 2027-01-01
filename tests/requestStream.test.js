@@ -3,22 +3,22 @@
 const assert = require('assert/strict');
 const { test } = require('node:test');
 
-const HeaderHostTransformer = require('../lib/HeaderHostTransformer');
+const RequestStream = require('../lib/RequestStream');
 
-// Runs `input` through the transformer in pieces of `pieceSize` bytes.
-function transform(input, { host = 'localhost', pieceSize = Infinity } = {}) {
+// Runs `input` through a RequestStream in pieces of `pieceSize` bytes.
+function transform(input, { pieceSize = Infinity, ...options } = {}) {
   return new Promise((resolve, reject) => {
-    const transformer = new HeaderHostTransformer({ host });
+    const stream = new RequestStream(options);
     const output = [];
-    transformer.on('data', chunk => output.push(chunk));
-    transformer.on('end', () => resolve(Buffer.concat(output)));
-    transformer.on('error', reject);
+    stream.on('data', chunk => output.push(chunk));
+    stream.on('end', () => resolve(Buffer.concat(output)));
+    stream.on('error', reject);
     const data = Buffer.isBuffer(input) ? input : Buffer.from(input, 'latin1');
     const step = Math.max(1, Math.min(pieceSize, data.length));
     for (let offset = 0; offset < data.length; offset += step) {
-      transformer.write(data.subarray(offset, offset + step));
+      stream.write(data.subarray(offset, offset + step));
     }
-    transformer.end();
+    stream.end();
   });
 }
 
@@ -26,7 +26,7 @@ function transform(input, { host = 'localhost', pieceSize = Infinity } = {}) {
 async function expectOutput(input, expected, options = {}) {
   const expectedBuffer = Buffer.isBuffer(expected) ? expected : Buffer.from(expected, 'latin1');
   for (const pieceSize of [Infinity, 1, 7]) {
-    const output = await transform(input, { ...options, pieceSize });
+    const output = await transform(input, { host: 'localhost', ...options, pieceSize });
     assert.deepEqual(output, expectedBuffer, `piece size ${pieceSize}`);
   }
 }
@@ -42,6 +42,9 @@ test('replaces the Host header of every request on a keep-alive connection', () 
     get('/one', 'example.test') + get('/two', 'example.test'),
     { host: 'example.test' }
   ));
+
+test('leaves the Host header alone without a host option', () =>
+  expectOutput(get('/', 'abc.loca.lt'), get('/', 'abc.loca.lt'), { host: undefined }));
 
 test('matches the header name in any case', () =>
   expectOutput(
@@ -92,3 +95,37 @@ test('tolerates empty lines between requests', () =>
 
 test('flushes an incomplete request head unchanged', () =>
   expectOutput('GET / HTTP/1.1\r\nHost: abc', 'GET / HTTP/1.1\r\nHost: abc'));
+
+test('reports every request with its headers and body size', async () => {
+  const input =
+    'POST /items?x=1 HTTP/1.1\r\nHost: abc.loca.lt\r\nContent-Length: 5\r\n\r\nhello' +
+    'PUT /upload HTTP/1.1\r\nHost: abc.loca.lt\r\nTransfer-Encoding: chunked\r\n\r\n' +
+    '3\r\nabc\r\n4\r\ndefg\r\n0\r\n\r\n' +
+    'GET / HTTP/1.0\r\n\r\n';
+  for (const pieceSize of [Infinity, 1, 5]) {
+    const seen = [];
+    await transform(input, {
+      pieceSize,
+      onRequest: request => seen.push({ ...request, size: 0, ended: false }),
+      onBody: data => {
+        seen[seen.length - 1].size += data.length;
+      },
+      onRequestEnd: () => {
+        seen[seen.length - 1].ended = true;
+      },
+    });
+    assert.deepEqual(
+      seen.map(({ method, path, httpVersion, size, ended }) => ({ method, path, httpVersion, size, ended })),
+      [
+        { method: 'POST', path: '/items?x=1', httpVersion: '1.1', size: 5, ended: true },
+        { method: 'PUT', path: '/upload', httpVersion: '1.1', size: 7, ended: true },
+        { method: 'GET', path: '/', httpVersion: '1.0', size: 0, ended: true },
+      ],
+      `piece size ${pieceSize}`
+    );
+    assert.deepEqual(seen[0].headers, [
+      ['Host', 'abc.loca.lt'],
+      ['Content-Length', '5'],
+    ]);
+  }
+});

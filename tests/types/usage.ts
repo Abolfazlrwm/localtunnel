@@ -13,7 +13,13 @@ async function promiseApi(): Promise<void> {
   tunnel.on('request', info => {
     const method: string = info.method;
     const path: string = info.path;
-    console.log(method, path);
+    const headers: Array<[string, string]> = info.requestHeaders;
+    console.log(method, path, headers.length);
+  });
+  tunnel.on('response', exchange => {
+    const status: number | undefined = exchange.status;
+    const body: Buffer | undefined = exchange.responseBody;
+    console.log(exchange.id, status, exchange.duration, exchange.responseSize, body?.length, exchange.error);
   });
   tunnel.on('retry', ({ attempt, delay, error, target }) => {
     console.log(attempt.toFixed(0), delay.toFixed(0), error.message, target.toUpperCase());
@@ -23,7 +29,11 @@ async function promiseApi(): Promise<void> {
   tunnel.on('close', () => console.log('closed'));
   tunnel.close();
 
-  const byPort = await localtunnel(3000, { host: 'https://loca.lt', local_host: 'localhost' });
+  const byPort = await localtunnel(3000, {
+    host: 'https://loca.lt',
+    local_host: 'localhost',
+    capture_body_limit: 65536,
+  });
   byPort.close();
   console.log(url, name);
 }

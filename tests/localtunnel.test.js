@@ -79,11 +79,69 @@ test('emits a request event for each request', () =>
     tunnel.on('request', info => seen.push(info));
     await mock.request('mock1', { method: 'PUT', path: '/a' });
     await mock.request('mock1', { path: '/b?c=d' });
-    assert.deepEqual(seen, [
-      { method: 'PUT', path: '/a' },
-      { method: 'GET', path: '/b?c=d' },
+    assert.deepEqual(
+      seen.map(({ method, path }) => ({ method, path })),
+      [
+        { method: 'PUT', path: '/a' },
+        { method: 'GET', path: '/b?c=d' },
+      ]
+    );
+    assert.ok(seen[1].id > seen[0].id);
+    assert.deepEqual(seen[1].requestHeaders.find(([name]) => name.toLowerCase() === 'host'), [
+      'host',
+      'mock1.mock.test',
     ]);
   }));
+
+test('reports the status, size and duration of each response', () =>
+  withTunnel({}, {}, async (tunnel, mock) => {
+    const responses = [];
+    tunnel.on('response', exchange => responses.push(exchange));
+    await mock.request('mock1', { method: 'POST', path: '/items', body: 'hello' });
+    await waitFor(() => responses.length === 1);
+
+    const [exchange] = responses;
+    assert.equal(exchange.method, 'POST');
+    assert.equal(exchange.path, '/items');
+    assert.equal(exchange.status, 200);
+    assert.equal(exchange.statusText, 'OK');
+    assert.equal(exchange.requestSize, 5);
+    assert.equal(exchange.responseSize, Buffer.byteLength('POST /items host=mock1.mock.test'));
+    assert.ok(exchange.duration >= 0);
+    assert.equal(exchange.requestBody, undefined, 'bodies are only kept on request');
+  }));
+
+test('keeps request and response bodies up to capture_body_limit', () =>
+  withTunnel({}, { capture_body_limit: 4 }, async (tunnel, mock) => {
+    const [exchange] = await Promise.all([
+      once(tunnel, 'response').then(([finished]) => finished),
+      mock.request('mock1', { method: 'POST', path: '/echo', body: 'hello' }),
+    ]);
+    assert.equal(exchange.requestBody.toString(), 'hell');
+    assert.equal(exchange.requestSize, 5);
+    assert.equal(exchange.responseBody.toString(), 'POST');
+    assert.equal(exchange.responseSize, Buffer.byteLength('POST /echo host=mock1.mock.test'));
+  }));
+
+test('reports requests that never got a response', async () => {
+  const hangUp = http.createServer(req => req.socket.destroy());
+  hangUp.listen(0, '127.0.0.1');
+  await once(hangUp, 'listening');
+  const mock = await new MockTunnelServer().start();
+  const tunnel = await localtunnel({ port: hangUp.address().port, host: mock.host });
+  try {
+    const answered = once(tunnel, 'response');
+    await assert.rejects(mock.request('mock1', { path: '/gone' }));
+    const [exchange] = await answered;
+    assert.equal(exchange.path, '/gone');
+    assert.equal(exchange.status, undefined);
+    assert.match(exchange.error, /closed before the response was complete/);
+  } finally {
+    tunnel.close();
+    await mock.close();
+    await stopServer(hangUp);
+  }
+});
 
 test('supports the callback API', async () => {
   const mock = await new MockTunnelServer().start();

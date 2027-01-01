@@ -34,7 +34,8 @@ Run your working copy with `node bin/lt.js --port 3000`, or run `npm link` to ge
 | `localtunnel.d.ts` | TypeScript types |
 | `lib/Tunnel.js` | registration with the server, retries and re-registration |
 | `lib/TunnelCluster.js` | the TCP connections between the tunnel server and your local server |
-| `lib/HeaderHostTransformer.js` | rewrites the `Host` header for `--local-host` |
+| `lib/RequestStream.js`, `lib/http.js` | follow the requests and responses on each connection, and rewrite the `Host` header for `--local-host` |
+| `lib/exchange.js` | the request/response records passed to `request` and `response` listeners |
 | `lib/proxy.js`, `lib/request.js` | SOCKS5 and HTTP CONNECT proxies, and the HTTP client |
 | `lib/host.js`, `lib/tunnelPassword.js`, `lib/openUrl.js` | small helpers |
 | `tests/` | `node:test` suites; `mockServer.js` and `mockProxy.js` stand in for the real servers |
