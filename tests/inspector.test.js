@@ -342,3 +342,143 @@ test('requests through a real tunnel show up with their bodies', async () => {
     await stopServer(localServer);
   }
 });
+
+// A local server that answers with the request it received.
+async function startEchoServer() {
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
+    req.on('end', () => {
+      res.setHeader('content-type', 'application/json');
+      res.end(
+        JSON.stringify({
+          method: req.method,
+          url: req.url,
+          headers: req.headers,
+          body: Buffer.concat(chunks).toString(),
+        })
+      );
+    });
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return server;
+}
+
+async function withReplayInspector(tunnelOptions, fn) {
+  const tunnel = new EventEmitter();
+  tunnel.opts = tunnelOptions;
+  const inspector = await startInspector({ tunnel, port: 0, fallback: false });
+  try {
+    await fn({ tunnel, inspector });
+  } finally {
+    inspector.close();
+  }
+}
+
+const replayCall = (inspector, id) =>
+  call(inspector.port, {
+    method: 'POST',
+    path: `/api/requests/${id}/replay`,
+    headers: { [ACTION_HEADER]: '1' },
+  });
+
+test('a recorded request can be replayed to the local server', async () => {
+  const echo = await startEchoServer();
+  try {
+    await withReplayInspector({ port: echo.address().port }, async ({ tunnel, inspector }) => {
+      const original = makeExchange({
+        method: 'POST',
+        path: '/hooks?x=1',
+        headers: [
+          ['Host', 'abc.mock.test'],
+          ['Content-Type', 'application/json'],
+          ['Transfer-Encoding', 'chunked'],
+          ['X-Signature', 'sha256=abc'],
+        ],
+        requestBody: '{"event":"push"}',
+      });
+      deliver(tunnel, original);
+
+      const status = await call(inspector.port, { path: '/api/status' });
+      assert.equal(status.body.replay, true);
+
+      const replayed = await replayCall(inspector, original.id);
+      assert.equal(replayed.status, 200);
+      assert.equal(replayed.body.replayOf, original.id);
+      assert.equal(replayed.body.status, 200);
+      assert.notEqual(replayed.body.id, original.id);
+
+      const list = (await call(inspector.port, { path: '/api/requests' })).body;
+      assert.deepEqual(
+        list.map(item => item.id),
+        [replayed.body.id, original.id]
+      );
+
+      const detail = (await call(inspector.port, { path: `/api/requests/${replayed.body.id}` })).body;
+      const received = JSON.parse(detail.responseBody.text);
+      assert.equal(received.method, 'POST');
+      assert.equal(received.url, '/hooks?x=1');
+      assert.equal(received.body, '{"event":"push"}');
+      assert.equal(received.headers.host, 'abc.mock.test');
+      assert.equal(received.headers['x-signature'], 'sha256=abc');
+      assert.equal(received.headers['content-length'], '16');
+      assert.equal(received.headers['transfer-encoding'], undefined);
+      assert.equal(detail.requestBody.text, '{"event":"push"}');
+    });
+
+    // with --local-host the Host header is rewritten, like requests through the tunnel
+    await withReplayInspector(
+      { port: echo.address().port, local_host: '127.0.0.1' },
+      async ({ tunnel, inspector }) => {
+        const original = makeExchange({ path: '/host', headers: [['Host', 'abc.mock.test']] });
+        deliver(tunnel, original);
+        const replayed = await replayCall(inspector, original.id);
+        const detail = (await call(inspector.port, { path: `/api/requests/${replayed.body.id}` })).body;
+        assert.equal(JSON.parse(detail.responseBody.text).headers.host, '127.0.0.1');
+      }
+    );
+  } finally {
+    await stopServer(echo);
+  }
+});
+
+test('requests whose body was cut off are not replayed', async () => {
+  await withReplayInspector({ port: 1 }, async ({ tunnel, inspector }) => {
+    const original = createExchange({ method: 'POST', path: '/upload', httpVersion: '1.1', headers: [] });
+    addBody(original, 'request', Buffer.from('0123456789'), 4);
+    deliver(tunnel, finishExchange(original));
+
+    const replayed = await replayCall(inspector, original.id);
+    assert.equal(replayed.status, 409);
+    assert.match(replayed.body.error, /only the beginning of the request body was kept/);
+    assert.equal(inspector.store.list().length, 1);
+  });
+});
+
+test('a replay to a local server that is down is recorded as failed', async () => {
+  const echo = await startEchoServer();
+  const port = echo.address().port;
+  await stopServer(echo);
+  await withReplayInspector({ port, local_host: '127.0.0.1' }, async ({ tunnel, inspector }) => {
+    const original = makeExchange({ path: '/down' });
+    deliver(tunnel, original);
+
+    const replayed = await replayCall(inspector, original.id);
+    assert.equal(replayed.status, 502);
+    assert.match(replayed.body.error, /could not replay the request to 127\.0\.0\.1/);
+    const [failed] = inspector.store.list();
+    assert.equal(failed.replayOf, original.id);
+    assert.match(failed.error, /could not replay/);
+    assert.equal(typeof failed.duration, 'number');
+  });
+});
+
+test('without a tunnel there is nothing to replay to', async () => {
+  await withInspector(async ({ tunnel, inspector }) => {
+    const original = makeExchange({ path: '/x' });
+    deliver(tunnel, original);
+    assert.equal((await call(inspector.port, { path: '/api/status' })).body.replay, false);
+    assert.equal((await replayCall(inspector, original.id)).status, 404);
+  });
+});

@@ -229,6 +229,9 @@
   .row-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px/1.5 var(--mono); }
   .row-meta { padding-left: 58px; color: var(--text-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
   .row .badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .row-tag { flex: none; padding: 0 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-text); font: 600 10px/1.7 var(--font); letter-spacing: 0.05em; text-transform: uppercase; }
+  .link-button { padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; }
+  .link-button:hover { text-decoration: underline; }
   .badge {
     display: inline-block;
     min-width: 38px;
@@ -411,7 +414,7 @@
   <section class="detail-pane" aria-label="Request details">
     <div id="detail-empty" class="detail-empty">
       <div>Select a request to see its headers and body.</div>
-      <div class="hints"><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> move</span><span><kbd>/</kbd> filter</span></div>
+      <div class="hints"><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> move</span><span><kbd>/</kbd> filter</span><span id="replay-hint" hidden><kbd>R</kbd> replay</span></div>
     </div>
     <div id="detail" hidden>
       <div class="detail-head">
@@ -420,6 +423,10 @@
           <button id="copy-curl" class="button" type="button" title="Copy a curl command that sends this request again">
             <svg class="icon" viewBox="0 0 24 24"><path d="m4 17 6-5-6-5M12 19h8"/></svg>
             Copy as cURL
+          </button>
+          <button id="replay" class="button primary" type="button" title="Send this request to your local server again (R)" hidden>
+            <svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            Replay
           </button>
         </div>
       </div>
@@ -610,6 +617,8 @@
       document.title = `${new URL(url).host} \u00b7 localtunnel inspector`;
     }
     $('copy-url').hidden = !url;
+    $('replay').hidden = !state.status.replay;
+    $('replay-hint').hidden = !state.status.replay;
     $('local-url').textContent = local || '';
     const passwordChip = $('password');
     passwordChip.hidden = !password;
@@ -661,7 +670,8 @@
         'div',
         { class: 'row-main' },
         el('span', { class: 'row-method', text: item.method }),
-        el('span', { class: 'row-path', text: item.path, title: item.path })
+        el('span', { class: 'row-path', text: item.path, title: item.path }),
+        item.replayOf ? el('span', { class: 'row-tag', text: 'replay' }) : null
       ),
       el('span', { class: `badge ${statusClass(item)}`, text: statusLabel(item) }),
       el('div', { class: 'row-meta', text: meta.join('  \u00b7  ') })
@@ -934,7 +944,29 @@
       el('span', { title: started.toString(), text: formatTime(detail.startTime) }),
       el('span', { text: `HTTP/${detail.httpVersion}` }),
       from ? el('span', { text: `from ${from}` }) : null,
+      detail.replayOf
+        ? el(
+            'span',
+            null,
+            'replay of ',
+            state.items.has(detail.replayOf)
+              ? el('button', {
+                  type: 'button',
+                  class: 'link-button',
+                  text: `#${detail.replayOf}`,
+                  onclick: () => select(detail.replayOf, { scroll: true }),
+                })
+              : `#${detail.replayOf}`
+          )
+        : null,
     ]);
+
+    const replayButton = $('replay');
+    const cutOff = Boolean(detail.requestBody && detail.requestBody.truncated);
+    replayButton.disabled = cutOff || replaying;
+    replayButton.title = cutOff
+      ? 'The request body was too large to keep, so the request cannot be replayed'
+      : 'Send this request to your local server again (R)';
 
     for (const tab of document.querySelectorAll('.tab')) {
       tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
@@ -970,6 +1002,37 @@
       lines.push(`--data-raw ${shellQuote(body.text)}`);
     }
     return lines.join(' \\\n  ');
+  }
+
+  // --- replay ----------------------------------------------------------------------------
+
+  let replaying = false;
+
+  async function replaySelected() {
+    const detail = state.detail;
+    if (!detail || !state.status.replay || replaying || $('replay').disabled) {
+      return;
+    }
+    replaying = true;
+    $('replay').disabled = true;
+    try {
+      const response = await fetch(`/api/requests/${detail.id}/replay`, {
+        method: 'POST',
+        headers: { [ACTION_HEADER]: '1' },
+      });
+      const result = await response.json();
+      if (response.ok) {
+        select(result.id, { scroll: true });
+        toast('Request replayed');
+      } else {
+        toast(result.error || 'The request could not be replayed');
+      }
+    } catch {
+      toast('The request could not be replayed');
+    } finally {
+      replaying = false;
+      renderDetail();
+    }
   }
 
   // --- events from lt --------------------------------------------------------------------
@@ -1084,6 +1147,7 @@
     }
   });
 
+  $('replay').addEventListener('click', replaySelected);
   $('copy-url').addEventListener('click', () => copy(state.status.url, 'Public url copied'));
   $('password').addEventListener('click', () => copy(state.status.password, 'Password copied'));
 
@@ -1119,6 +1183,8 @@
     } else if (event.key === 'ArrowUp' || event.key === 'k') {
       event.preventDefault();
       move(-1);
+    } else if (event.key === 'r' || event.key === 'R') {
+      replaySelected();
     }
   });
 
