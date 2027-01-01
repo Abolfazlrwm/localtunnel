@@ -40,6 +40,7 @@ Run your working copy with `node bin/lt.js --port 3000`, or run `npm link` to ge
 | `lib/inspector/` | the web inspector (`--inspect`): recent exchanges, the HTTP API and the single-file page `ui.html` |
 | `lib/staticServer.js` | the file server behind `--serve` |
 | `lib/auth.js` | HTTP Basic authentication for `--auth` |
+| `lib/qr.js`, `lib/vendor/qrcodegen.js` | QR codes for `--qr` and the inspector, drawn with [Project Nayuki's generator](https://www.nayuki.io/page/qr-code-generator-library) (vendored, not linted) |
 | `lib/proxy.js`, `lib/request.js` | SOCKS5 and HTTP CONNECT proxies, and the HTTP client |
 | `lib/host.js`, `lib/tunnelPassword.js`, `lib/openUrl.js` | small helpers |
 | `tests/` | `node:test` suites; `mockServer.js` and `mockProxy.js` stand in for the real servers |

@@ -322,3 +322,5 @@ See [localtunnel/server](https://github.com/localtunnel/server) for details on t
 ## License
 
 MIT, see [LICENSE](LICENSE). Originally written by Roman Shtylman and the localtunnel contributors.
+
+QR codes are made with the [QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library) by Project Nayuki (MIT License), included in `lib/vendor/`.

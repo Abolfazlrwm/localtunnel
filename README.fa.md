@@ -314,4 +314,6 @@ npm run test:live   # end-to-end through loca.lt, needs internet access
 
 منتشرشده با مجوز MIT؛ فایل [LICENSE](LICENSE) را ببینید. نسخهٔ اصلی را Roman Shtylman و مشارکت‌کنندگان localtunnel نوشته‌اند.
 
+کدهای QR با [کتابخانهٔ QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) از Project Nayuki (مجوز MIT) ساخته می‌شوند که در پوشهٔ <code dir="ltr">lib/vendor/</code> قرار دارد.
+
 </div>

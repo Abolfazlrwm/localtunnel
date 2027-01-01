@@ -256,6 +256,16 @@ test('--auth shows the user in the JSON output and refuses a bad value', async (
   assert.match(result.stderr, /`auth` must be a user name and a password separated by a colon/);
 });
 
+test('--qr prints a QR code of the url', async () => {
+  const result = await runLt(['--port', String(localPort), '--host', mock.host, '--qr'], {
+    until: /your url is: \S+\n(?:.*\n){15}/,
+  });
+  const lines = result.stdout.split('\n');
+  assert.match(lines[0], /^your url is: /);
+  assert.match(lines[1], /^\u2588{25,}$/);
+  assert.ok(lines.slice(1, 15).every(line => /^[ \u2580\u2584\u2588]+$/.test(line)));
+});
+
 test('prints the version', async () => {
   const result = await runLt(['--version']);
   assert.equal(result.code, 0);

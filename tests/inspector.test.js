@@ -506,3 +506,19 @@ test('replay leaves out the tunnel credentials of --auth', async () => {
     await stopServer(echo);
   }
 });
+
+test('the QR code of the public url is served as an SVG image', async () => {
+  await withInspector(async ({ inspector }) => {
+    const qr = await call(inspector.port, { path: '/api/qr.svg' });
+    assert.equal(qr.status, 200);
+    assert.match(qr.headers['content-type'], /^image\/svg\+xml/);
+    assert.ok(qr.body.startsWith('<svg '));
+  });
+
+  const withoutUrl = await startInspector({ port: 0, fallback: false });
+  try {
+    assert.equal((await call(withoutUrl.port, { path: '/api/qr.svg' })).status, 404);
+  } finally {
+    withoutUrl.close();
+  }
+});

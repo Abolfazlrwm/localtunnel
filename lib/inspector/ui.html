@@ -122,6 +122,7 @@
   .brand-name { font-weight: 650; letter-spacing: -0.01em; }
   .brand-sub { color: var(--text-muted); }
   .tunnel {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -133,6 +134,20 @@
   .tunnel-url { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tunnel-url.pending { color: var(--text-muted); font-weight: 400; }
   .tunnel .arrow { color: var(--text-faint); }
+  .qr-popover {
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 12px;
+    z-index: 20;
+    padding: 14px 14px 10px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .qr-popover img { display: block; width: 184px; height: 184px; border-radius: 6px; image-rendering: pixelated; }
+  .qr-popover p { margin: 8px 0 0; color: var(--text-muted); font: 12px/1.4 var(--font); }
   .local-url { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar-right { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }
   .icon-button {
@@ -363,6 +378,13 @@
     <button id="copy-url" class="icon-button" type="button" title="Copy the public url" aria-label="Copy the public url">
       <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
     </button>
+    <button id="show-qr" class="icon-button" type="button" title="Show a QR code of the public url" aria-label="Show a QR code of the public url" aria-expanded="false" hidden>
+      <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21h.01M17 21h4v-4"/></svg>
+    </button>
+    <div id="qr-popover" class="qr-popover" hidden>
+      <img id="qr-image" alt="QR code of the public url" width="184" height="184">
+      <p>Scan to open it on your phone</p>
+    </div>
     <span class="arrow">&rarr;</span>
     <span id="local-url" class="local-url"></span>
   </div>
@@ -617,6 +639,10 @@
       document.title = `${new URL(url).host} \u00b7 localtunnel inspector`;
     }
     $('copy-url').hidden = !url;
+    $('show-qr').hidden = !url;
+    if (!$('qr-popover').hidden && url) {
+      $('qr-image').src = `/api/qr.svg?url=${encodeURIComponent(url)}`;
+    }
     $('replay').hidden = !state.status.replay;
     $('replay-hint').hidden = !state.status.replay;
     $('local-url').textContent = local || '';
@@ -1149,6 +1175,23 @@
 
   $('replay').addEventListener('click', replaySelected);
   $('copy-url').addEventListener('click', () => copy(state.status.url, 'Public url copied'));
+
+  function toggleQr(open) {
+    if (open) {
+      $('qr-image').src = `/api/qr.svg?url=${encodeURIComponent(state.status.url || '')}`;
+    }
+    $('qr-popover').hidden = !open;
+    $('show-qr').setAttribute('aria-expanded', String(open));
+  }
+  $('show-qr').addEventListener('click', event => {
+    event.stopPropagation();
+    toggleQr($('qr-popover').hidden);
+  });
+  document.addEventListener('click', event => {
+    if (!$('qr-popover').hidden && !event.target.closest('#qr-popover')) {
+      toggleQr(false);
+    }
+  });
   $('password').addEventListener('click', () => copy(state.status.password, 'Password copied'));
 
   $('theme').addEventListener('click', () => {
@@ -1162,6 +1205,10 @@
   });
 
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('qr-popover').hidden) {
+      toggleQr(false);
+      return;
+    }
     if (event.target instanceof HTMLInputElement) {
       if (event.key === 'Escape') {
         event.target.value = '';

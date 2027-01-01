@@ -11,6 +11,7 @@ const { parseCredentials } = require('../lib/auth');
 const { DEFAULT_HOST, isPublicServer } = require('../lib/host');
 const { startInspector, DEFAULT_PORT: INSPECTOR_PORT, BODY_LIMIT } = require('../lib/inspector');
 const openUrl = require('../lib/openUrl');
+const { renderQr } = require('../lib/qr');
 const { createReporter } = require('../lib/reporter');
 const { startStaticServer } = require('../lib/staticServer');
 const { useColors } = require('../lib/terminal');
@@ -74,6 +75,10 @@ const parser = yargs(hideBin(process.argv))
     alias: 'o',
     type: 'boolean',
     describe: 'Opens the tunnel URL in your browser',
+  })
+  .option('qr', {
+    type: 'boolean',
+    describe: 'Show a QR code of the public url, to open it on a phone',
   })
   .option('inspect', {
     alias: 'i',
@@ -172,11 +177,8 @@ const NOTICE_INTERVAL_MS = 60000;
 // classic lines, unless --json asks for JSON lines
 const interactive = Boolean(process.stdout.isTTY);
 const mode = argv.json ? 'json' : interactive ? 'pretty' : 'plain';
-const reporter = createReporter({
-  mode,
-  colors: useColors(process.stdout),
-  version,
-});
+const colors = useColors(process.stdout);
+const reporter = createReporter({ mode, colors, version });
 const printRequests = argv.printRequests !== undefined ? argv.printRequests : mode !== 'plain';
 
 const delay = milliseconds =>
@@ -262,6 +264,7 @@ function openTunnel(localUrl) {
       inspector: inspector ? inspector.url : undefined,
       authUser: credentials ? credentials.user : undefined,
       password,
+      qr: argv.qr ? renderQr(tunnel.url, { colors }) : undefined,
     });
     passwordLookup.then(found => {
       if (found && inspector) {
