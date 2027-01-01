@@ -132,3 +132,55 @@ test('the pretty reporter prints a banner', () => {
   assert.match(stdout.text, /^ {2}Password {4}203\.0\.113\.7$/m);
   assert.match(stdout.text, /Press Ctrl\+C to stop\./);
 });
+
+test('the json reporter writes one object per line', () => {
+  const stdout = memoryStream();
+  const stderr = memoryStream();
+  const reporter = createReporter({ mode: 'json', version: '1.2.3', stdout, stderr });
+  assert.equal(reporter.waitsForPassword, false);
+
+  reporter.ready({ url: 'https://abc.loca.lt', local: 'http://localhost:3000' });
+  reporter.exchange({
+    id: 7,
+    method: 'POST',
+    path: '/hook',
+    httpVersion: '1.1',
+    requestHeaders: [['host', 'abc.loca.lt']],
+    requestSize: 12,
+    startTime,
+    status: 204,
+    responseSize: 0,
+    duration: 3,
+  });
+  reporter.warn('could not reach the server');
+
+  const entries = stdout.text.trimEnd().split('\n').map(line => JSON.parse(line));
+  assert.equal(stderr.text, '');
+  assert.equal(entries.length, 3);
+  for (const entry of entries) {
+    assert.match(entry.time, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  }
+  assert.deepEqual(
+    { ...entries[0], time: undefined },
+    {
+      type: 'ready',
+      time: undefined,
+      url: 'https://abc.loca.lt',
+      local: 'http://localhost:3000',
+      version: '1.2.3',
+    }
+  );
+  assert.deepEqual(entries[1], {
+    type: 'request',
+    time: new Date(startTime).toISOString(),
+    id: 7,
+    method: 'POST',
+    path: '/hook',
+    status: 204,
+    duration: 3,
+    requestSize: 12,
+    responseSize: 0,
+  });
+  assert.equal(entries[2].type, 'warning');
+  assert.equal(entries[2].message, 'could not reach the server');
+});

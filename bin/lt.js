@@ -64,7 +64,12 @@ const parser = yargs(hideBin(process.argv))
   })
   .option('print-requests', {
     type: 'boolean',
-    describe: 'Log every request with its status, duration and size (on by default in a terminal)',
+    describe:
+      'Log every request with its status, duration and size (on by default in a terminal and with --json)',
+  })
+  .option('json', {
+    type: 'boolean',
+    describe: 'Print one JSON object per line (url, password, requests, errors) for scripts',
   })
   .option('print-password', {
     type: 'boolean',
@@ -96,13 +101,16 @@ if (rawPort === undefined || rawPort === '' || !Number.isInteger(port) || port <
 // how long the terminal banner waits for the tunnel password before showing up without it
 const PASSWORD_WAIT_MS = 2500;
 
+// a person at a terminal gets the banner and the request log; piped output keeps the
+// classic lines, unless --json asks for JSON lines
 const interactive = Boolean(process.stdout.isTTY);
+const mode = argv.json ? 'json' : interactive ? 'pretty' : 'plain';
 const reporter = createReporter({
-  mode: interactive ? 'pretty' : 'plain',
+  mode,
   colors: useColors(process.stdout),
   version,
 });
-const printRequests = argv.printRequests !== undefined ? argv.printRequests : interactive;
+const printRequests = argv.printRequests !== undefined ? argv.printRequests : mode !== 'plain';
 const localUrl = `${argv.localHttps ? 'https' : 'http'}://${argv.localHost || 'localhost'}:${port}`;
 
 const delay = milliseconds =>

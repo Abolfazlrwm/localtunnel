@@ -160,6 +160,36 @@ test('--print-requests logs each request with its status, duration and size', as
   }
 });
 
+test('--json prints the url and each request as JSON lines', async () => {
+  const lt = startLt(['--port', String(localPort), '--host', mock.host, '--json']);
+  try {
+    await lt.waitFor(/"type":"ready".*\n/);
+    const ready = JSON.parse(lt.output.stdout.split('\n')[0]);
+    assert.equal(ready.type, 'ready');
+    assert.match(ready.url, /^https:\/\/mock\d+\.mock\.test$/);
+    assert.equal(ready.local, `http://localhost:${localPort}`);
+    assert.equal(ready.version, version);
+
+    const id = new URL(ready.url).hostname.split('.')[0];
+    await mock.request(id, { method: 'POST', path: '/json?y=2', body: 'hello' });
+    await lt.waitFor(/"type":"request".*\n/);
+    const entry = lt.output.stdout
+      .trim()
+      .split('\n')
+      .map(line => JSON.parse(line))
+      .find(item => item.type === 'request');
+    assert.equal(entry.method, 'POST');
+    assert.equal(entry.path, '/json?y=2');
+    assert.equal(entry.status, 200);
+    assert.equal(entry.requestSize, 5);
+    assert.ok(entry.responseSize > 0);
+    assert.equal(typeof entry.duration, 'number');
+    assert.equal(lt.output.stderr, '');
+  } finally {
+    await lt.stop();
+  }
+});
+
 test('prints the version', async () => {
   const result = await runLt(['--version']);
   assert.equal(result.code, 0);
