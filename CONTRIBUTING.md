@@ -38,6 +38,7 @@ Run your working copy with `node bin/lt.js --port 3000`, or run `npm link` to ge
 | `lib/exchange.js` | the request/response records passed to `request` and `response` listeners |
 | `lib/reporter.js`, `lib/terminal.js` | what the CLI prints: the banner, the request log and `--json` output |
 | `lib/inspector/` | the web inspector (`--inspect`): recent exchanges, the HTTP API and the single-file page `ui.html` |
+| `lib/staticServer.js` | the file server behind `--serve` |
 | `lib/proxy.js`, `lib/request.js` | SOCKS5 and HTTP CONNECT proxies, and the HTTP client |
 | `lib/host.js`, `lib/tunnelPassword.js`, `lib/openUrl.js` | small helpers |
 | `tests/` | `node:test` suites; `mockServer.js` and `mockProxy.js` stand in for the real servers |

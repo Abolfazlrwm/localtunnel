@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const yargs = require('yargs/yargs');
 const { hideBin } = require('yargs/helpers');
 
@@ -9,12 +11,13 @@ const { DEFAULT_HOST, isPublicServer } = require('../lib/host');
 const { startInspector, DEFAULT_PORT: INSPECTOR_PORT, BODY_LIMIT } = require('../lib/inspector');
 const openUrl = require('../lib/openUrl');
 const { createReporter } = require('../lib/reporter');
+const { startStaticServer } = require('../lib/staticServer');
 const { useColors } = require('../lib/terminal');
 const { fetchTunnelPassword } = require('../lib/tunnelPassword');
 const { version } = require('../package.json');
 
 const parser = yargs(hideBin(process.argv))
-  .usage('Usage: lt --port <number> [options]')
+  .usage('Usage: lt --port <number> [options]\n       lt --serve <directory> [options]')
   // every option can also be given as an LT_ environment variable (LT_PORT, LT_SUBDOMAIN, ...)
   .env('LT')
   .option('port', {
@@ -32,6 +35,10 @@ const parser = yargs(hideBin(process.argv))
     alias: 's',
     type: 'string',
     describe: 'Request this subdomain',
+  })
+  .option('serve', {
+    type: 'string',
+    describe: 'Serve the files in this directory (the current one when empty) instead of a local server',
   })
   .option('local-host', {
     alias: 'l',
@@ -96,12 +103,37 @@ const parser = yargs(hideBin(process.argv))
 
 const argv = parser.parseSync();
 
-const rawPort = argv.port !== undefined ? argv.port : process.env.PORT;
-const port = Number(rawPort);
-if (rawPort === undefined || rawPort === '' || !Number.isInteger(port) || port < 1 || port > 65535) {
+// Shows the help and exits, for arguments that cannot work.
+function usageError(message) {
   parser.showHelp();
-  console.error('\nInvalid argument: `port` must be a number between 1 and 65535');
+  console.error(`\nInvalid argument: ${message}`);
   process.exit(1);
+}
+
+function parsePort(value, { allowZero = false } = {}) {
+  const number = Number(value);
+  const valid =
+    value !== undefined && value !== '' && Number.isInteger(number) && number >= (allowZero ? 0 : 1) && number <= 65535;
+  return valid ? number : null;
+}
+
+// --serve: the directory to serve; --port then only picks the port of the file server
+const serveDir = argv.serve !== undefined ? path.resolve(String(argv.serve) || '.') : null;
+let port;
+if (serveDir) {
+  port = argv.port === undefined ? 0 : parsePort(argv.port, { allowZero: true });
+  if (port === null) {
+    usageError('`port` must be a number between 0 and 65535');
+  }
+  if (!fs.statSync(serveDir, { throwIfNoEntry: false })?.isDirectory()) {
+    console.error(`error: cannot serve ${serveDir}: not a directory`);
+    process.exit(1);
+  }
+} else {
+  port = parsePort(argv.port !== undefined ? argv.port : process.env.PORT);
+  if (port === null) {
+    usageError('`port` must be a number between 1 and 65535');
+  }
 }
 
 // --inspect alone uses the default port (or the next free one), --inspect <port> that port
@@ -112,11 +144,9 @@ function parseInspect(value) {
   if (value === '' || value === true || value === 'true') {
     return { port: INSPECTOR_PORT, fallback: true };
   }
-  const inspectPort = Number(value);
-  if (!Number.isInteger(inspectPort) || inspectPort < 0 || inspectPort > 65535) {
-    parser.showHelp();
-    console.error('\nInvalid argument: `inspect` must be a port number between 0 and 65535');
-    process.exit(1);
+  const inspectPort = parsePort(value, { allowZero: true });
+  if (inspectPort === null) {
+    usageError('`inspect` must be a port number between 0 and 65535');
   }
   return { port: inspectPort, fallback: false };
 }
@@ -124,6 +154,8 @@ const inspect = parseInspect(argv.inspect);
 
 // how long the terminal banner waits for the tunnel password before showing up without it
 const PASSWORD_WAIT_MS = 2500;
+// while the server cannot be reached, say so at most once a minute
+const NOTICE_INTERVAL_MS = 60000;
 
 // a person at a terminal gets the banner and the request log; piped output keeps the
 // classic lines, unless --json asks for JSON lines
@@ -135,61 +167,53 @@ const reporter = createReporter({
   version,
 });
 const printRequests = argv.printRequests !== undefined ? argv.printRequests : mode !== 'plain';
-const localUrl = `${argv.localHttps ? 'https' : 'http'}://${argv.localHost || 'localhost'}:${port}`;
 
 const delay = milliseconds =>
   new Promise(resolve => {
     setTimeout(resolve, milliseconds, null).unref();
   });
 
-const tunnel = new Tunnel({
-  port,
-  host: argv.host,
-  subdomain: argv.subdomain,
-  local_host: argv.localHost,
-  local_https: argv.localHttps,
-  local_cert: argv.localCert,
-  local_key: argv.localKey,
-  local_ca: argv.localCa,
-  allow_invalid_cert: argv.allowInvalidCert,
-  proxy: argv.proxy,
-  // the inspector shows the beginning of each body
-  capture_body_limit: inspect ? BODY_LIMIT : 0,
-});
+let tunnel = null;
 let inspector = null;
+let fileServer = null;
 
 const fail = message => {
   reporter.error(message);
-  tunnel.close();
+  if (tunnel) {
+    tunnel.close();
+  }
   process.exit(1);
 };
 
-// while the server cannot be reached, say so at most once a minute
-const NOTICE_INTERVAL_MS = 60000;
-let lastNoticeAt = 0;
-tunnel.on('retry', ({ error, target }) => {
-  if (Date.now() - lastNoticeAt >= NOTICE_INTERVAL_MS) {
-    lastNoticeAt = Date.now();
-    reporter.warn(`could not reach ${target} (${error.message}), retrying...`);
-  }
-});
-
-tunnel.on('error', err => {
-  fail(err.message);
-});
-
 const shutdown = () => {
-  tunnel.close();
+  if (tunnel) {
+    tunnel.close();
+  }
   if (inspector) {
     inspector.close();
+  }
+  if (fileServer) {
+    fileServer.close();
   }
   process.exit(0);
 };
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
-// registers the tunnel, then prints the banner and follows the tunnel
-function openTunnel() {
+// Registers the tunnel, then prints the banner and follows the tunnel.
+function openTunnel(localUrl) {
+  let lastNoticeAt = 0;
+  tunnel.on('retry', ({ error, target }) => {
+    if (Date.now() - lastNoticeAt >= NOTICE_INTERVAL_MS) {
+      lastNoticeAt = Date.now();
+      reporter.warn(`could not reach ${target} (${error.message}), retrying...`);
+    }
+  });
+
+  tunnel.on('error', err => {
+    fail(err.message);
+  });
+
   tunnel.open(async err => {
     if (err) {
       fail(err.message);
@@ -223,6 +247,7 @@ function openTunnel() {
       url: tunnel.url,
       cachedUrl: tunnel.cachedUrl,
       local: localUrl,
+      serving: fileServer ? fileServer.root : undefined,
       inspector: inspector ? inspector.url : undefined,
       password,
     });
@@ -263,26 +288,59 @@ function openTunnel() {
   });
 }
 
-if (inspect) {
-  // start the inspector first, so that it sees the very first request
-  startInspector({
-    tunnel,
-    port: inspect.port,
-    fallback: inspect.fallback,
-    status: { version, local: localUrl },
-  }).then(
-    started => {
-      inspector = started;
-      openTunnel();
-    },
-    err => {
+async function main() {
+  if (serveDir) {
+    try {
+      fileServer = await startStaticServer({ root: serveDir, port });
+    } catch (err) {
+      fail(
+        err.code === 'EADDRINUSE'
+          ? `cannot serve ${serveDir}: port ${port} is already in use`
+          : `cannot serve ${serveDir}: ${err.message}`
+      );
+      return;
+    }
+    port = fileServer.port;
+  }
+
+  tunnel = new Tunnel({
+    port,
+    host: argv.host,
+    subdomain: argv.subdomain,
+    local_host: fileServer ? '127.0.0.1' : argv.localHost,
+    local_https: fileServer ? false : argv.localHttps,
+    local_cert: argv.localCert,
+    local_key: argv.localKey,
+    local_ca: argv.localCa,
+    allow_invalid_cert: argv.allowInvalidCert,
+    proxy: argv.proxy,
+    // the inspector shows the beginning of each body
+    capture_body_limit: inspect ? BODY_LIMIT : 0,
+  });
+  const localUrl = fileServer
+    ? fileServer.url
+    : `${argv.localHttps ? 'https' : 'http'}://${argv.localHost || 'localhost'}:${port}`;
+
+  if (inspect) {
+    // start the inspector first, so that it sees the very first request
+    try {
+      inspector = await startInspector({
+        tunnel,
+        port: inspect.port,
+        fallback: inspect.fallback,
+        status: { version, local: localUrl },
+      });
+    } catch (err) {
       fail(
         err.code === 'EADDRINUSE'
           ? `cannot start the inspector: port ${inspect.port} is already in use`
           : `cannot start the inspector: ${err.message}`
       );
+      return;
     }
-  );
-} else {
-  openTunnel();
+  }
+
+  openTunnel(localUrl);
 }
+
+main();

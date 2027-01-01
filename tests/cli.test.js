@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('assert/strict');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { once } = require('events');
@@ -209,6 +211,33 @@ test('exits with an error for an invalid inspector port', async () => {
   const result = await runLt(['--port', String(localPort), '--host', mock.host, '--inspect', 'abc']);
   assert.equal(result.code, 1);
   assert.match(result.stderr, /`inspect` must be a port number between 0 and 65535/);
+});
+
+test('--serve exposes the files of a directory', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lt-serve-'));
+  fs.writeFileSync(path.join(dir, 'hello.txt'), 'hello from a file');
+  const lt = startLt(['--serve', dir, '--host', mock.host, '--json']);
+  try {
+    await lt.waitFor(/"type":"ready".*\n/);
+    const ready = JSON.parse(lt.output.stdout.split('\n')[0]);
+    assert.equal(ready.serving, path.resolve(dir));
+    assert.match(ready.local, /^http:\/\/127\.0\.0\.1:\d+$/);
+
+    const id = new URL(ready.url).hostname.split('.')[0];
+    const response = await mock.request(id, { path: '/hello.txt' });
+    assert.equal(response.status, 200);
+    assert.equal(response.body, 'hello from a file');
+    assert.equal(response.headers['content-type'], 'text/plain; charset=utf-8');
+  } finally {
+    await lt.stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--serve refuses a path that is not a directory', async () => {
+  const result = await runLt(['--serve', path.join(__dirname, 'no-such-dir'), '--host', mock.host]);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /cannot serve .*no-such-dir: not a directory/);
 });
 
 test('prints the version', async () => {
