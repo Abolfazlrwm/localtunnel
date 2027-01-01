@@ -1,15 +1,37 @@
+# 3.1.0 (2027-01-02)
+
+### Features
+
+- Request inspector: `lt --inspect` serves a page on http://127.0.0.1:4040 that shows every request and response as it arrives, with headers, query parameters and bodies (JSON pretty-printed, gzip, deflate and brotli decoded, binary data as hex), filters, copy as cURL and light and dark themes.
+- Replay: the inspector sends a recorded request to the local server again, with one click or the R key.
+- Request log: in a terminal, `lt` starts with a short banner and prints one line per request with its status, duration and size. `--print-requests` turns the log on for piped output, `--no-print-requests` turns it off.
+- `--json` prints one JSON object per line (url, password, requests, notes, warnings and errors) for scripts.
+- New `response` event. `request` and `response` listeners get an exchange with the headers, sizes, status and duration of the request, and with the new `capture_body_limit` option the beginning of each body.
+- Releases are built by GitHub Actions with the npm package attached; `npm install -g --allow-remote=root https://github.com/Abolfazlrwm/localtunnel/releases/latest/download/localtunnel.tgz` installs the latest one.
+
+### Changes
+
+- `--print-requests` lines changed from `<date> <method> <path>` to `<time>  <status>  <method>  <duration>  <size>  <path>`, printed when the response is complete.
+- The traffic on each tunnel connection is parsed as HTTP/1.x, so `request` events fire exactly once per request, also for keep-alive connections, pipelined requests and requests split across packets. WebSocket upgrades pass through untouched.
+
+### Maintenance
+
+- CodeQL scans the JavaScript code and the workflows.
+- `RequestStream` replaces `HeaderHostTransformer` and also rewrites the `Host` header for `--local-host`.
+- TypeScript: new `Exchange` type; `RequestInfo` remains as a deprecated alias.
+
 # 3.0.0 (2026-12-31)
 
 First release of the maintained fork at https://github.com/Abolfazlrwm/localtunnel.
 
-Breaking changes
+### Breaking changes
 
 - Requires Node.js 20 or newer.
 - The default server is `https://loca.lt` instead of `https://localtunnel.me`.
 - The CLI reads only `LT_`-prefixed environment variables (plus `PORT`); unprefixed variables
   such as `HOST`, `SUBDOMAIN` or `VERSION` are ignored.
 
-Features
+### Features
 
 - `--proxy` / `proxy` option: reach the tunnel server through a SOCKS5 or HTTP (CONNECT) proxy,
   with optional username and password.
@@ -20,7 +42,7 @@ Features
 - The `host` option accepts a bare host name such as `loca.lt`.
 - Bundled TypeScript types (`localtunnel.d.ts`).
 
-Fixes
+### Fixes
 
 - A refused request, such as an invalid subdomain, is reported instead of being retried forever.
 - Tunnel connections that fail are retried with a growing delay instead of being lost, and a
@@ -34,7 +56,7 @@ Fixes
   stops it; the options object passed in is no longer modified.
 - `request` events are only emitted for actual HTTP request lines.
 
-Maintenance
+### Maintenance
 
 - Replaced axios (vulnerable 0.21.4) with Node's http/https modules and openurl with a small
   built-in helper; updated debug to 4.4.3 and yargs to 17.7.3.

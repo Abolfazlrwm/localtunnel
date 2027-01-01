@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/Abolfazlrwm/localtunnel/actions/workflows/ci.yml"><img src="https://github.com/Abolfazlrwm/localtunnel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Abolfazlrwm/localtunnel/actions/workflows/codeql.yml"><img src="https://github.com/Abolfazlrwm/localtunnel/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <a href="https://github.com/Abolfazlrwm/localtunnel/releases"><img src="https://img.shields.io/github/v/release/Abolfazlrwm/localtunnel" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Abolfazlrwm/localtunnel" alt="MIT license"></a>
 </p>
@@ -22,7 +23,24 @@
 
 localtunnel به وب‌سروری که روی کامپیوتر شما اجرا می‌شود یک آدرس عمومی HTTPS می‌دهد. دیگران می‌توانند تغییرات شما را ببینند و سرویس‌هایی مثل درگاه پرداخت، GitHub یا ربات تلگرام به وب‌هوک شما می‌رسند؛ بدون اینکه به DNS دست بزنید یا چیزی را دیپلوی کنید.
 
-این مخزن نسخهٔ نگهداری‌شدهٔ [localtunnel/localtunnel](https://github.com/localtunnel/localtunnel) است که آخرین نسخه‌اش (2.0.2) مال سال 2021 است. همان API و همان دستور <code dir="ltr">lt</code> را دارد و مستقیم جایگزین آن می‌شود. علاوه بر این از پروکسی SOCKS5 و HTTP پشتیبانی می‌کند، بعد از قطع شدن اینترنت خودش دوباره وصل می‌شود و چند باگ قدیمی را هم رفع کرده است؛ بخش [تفاوت با نسخهٔ اصلی](#تفاوت-با-نسخهٔ-اصلی) را ببینید.
+این مخزن نسخهٔ نگهداری‌شدهٔ [localtunnel/localtunnel](https://github.com/localtunnel/localtunnel) است که آخرین نسخه‌اش (2.0.2) مال سال 2021 است. همان API و همان دستور <code dir="ltr">lt</code> را دارد و مستقیم جایگزین آن می‌شود. علاوه بر این یک اینسپکتور درخواست، لاگ زندهٔ درخواست‌ها، پشتیبانی از پروکسی و اتصال دوبارهٔ خودکار دارد؛ بخش [تفاوت با نسخهٔ اصلی](#تفاوت-با-نسخهٔ-اصلی) را ببینید.
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/inspector-dark.png">
+  <img src=".github/screenshots/inspector-light.png" alt="اینسپکتور درخواست‌ها که یک وب‌هوک GitHub را با هدرها و بدنهٔ JSON آن نشان می‌دهد">
+</picture>
+
+<div dir="rtl">
+
+- آدرس عمومی HTTPS برای هر پورت محلی، با زیردامنهٔ ثابت اگر آزاد باشد
+- اینسپکتور درخواست در مرورگر: هدرها و بدنهٔ همهٔ درخواست‌ها و پاسخ‌ها، ارسال دوباره (Replay) و کپی به‌صورت دستور cURL
+- لاگ زندهٔ درخواست‌ها در ترمینال و خروجی JSON برای اسکریپت‌ها
+- کار در شبکه‌های فیلترشده با عبور تونل از پروکسی SOCKS5 یا HTTP
+- اتصال دوبارهٔ خودکار بعد از ری‌استارت سرور، خواب کامپیوتر یا قطعی اینترنت
+- پشتیبانی از سرور محلی HTTPS و بازنویسی هدر <code dir="ltr">Host</code> برای سرورهای توسعه مثل Vite
+- API برای Node.js همراه با تایپ‌های TypeScript
 
 ## شروع سریع
 
@@ -31,20 +49,40 @@ localtunnel به وب‌سروری که روی کامپیوتر شما اجرا 
 </div>
 
 ```
-$ npx --allow-git=root github:Abolfazlrwm/localtunnel --port 3000
-your url is: https://wise-dolphins-sing-4f2a.loca.lt
-tunnel password: 203.0.113.7 (visitors may be asked for it on their first visit)
+$ npx --allow-git=root github:Abolfazlrwm/localtunnel --port 3000 --inspect
+
+  localtunnel 3.1.0
+
+  Forwarding  https://wise-dolphins-sing-4f2a.loca.lt -> http://localhost:3000
+  Inspector   http://127.0.0.1:4040
+  Password    203.0.113.7
+
+  Press Ctrl+C to stop.
+
+  14:02:11  200  GET         12 ms    1.4 kB  /
+  14:02:12  200  GET          9 ms     211 B  /api/products?page=1
+  14:02:19  200  POST         3 ms      17 B  /webhooks/github
 ```
 
 <div dir="rtl">
 
-از این لحظه هر کسی این آدرس را داشته باشد به سرور روی پورت 3000 شما دسترسی دارد، تا وقتی <code dir="ltr">lt</code> را با Ctrl+C متوقف کنید.
+از این لحظه هر کسی این آدرس را داشته باشد به سرور روی پورت 3000 شما دسترسی دارد، تا وقتی <code dir="ltr">lt</code> را با Ctrl+C متوقف کنید. هر درخواست در ترمینال نمایش داده می‌شود و جزئیات کاملش در [اینسپکتور](#اینسپکتور-درخواست).
 
 npm نسخهٔ 12 به بعد فقط وقتی پکیج را از مخزن git نصب می‌کند که تنظیم <code dir="ltr">allow-git</code> اجازه بدهد. گزینهٔ <code dir="ltr">--allow-git=root</code> این اجازه را فقط برای همین پکیج می‌دهد و نسخه‌های قدیمی‌تر npm هم آن را می‌پذیرند.
 
 ## نصب
 
-نصب سراسری، برای دستور <code dir="ltr">lt</code>:
+آخرین نسخهٔ منتشرشده، به‌صورت سراسری، برای دستور <code dir="ltr">lt</code>:
+
+</div>
+
+```
+npm install -g --allow-remote=root https://github.com/Abolfazlrwm/localtunnel/releases/latest/download/localtunnel.tgz
+```
+
+<div dir="rtl">
+
+یا آخرین وضعیت شاخهٔ main:
 
 </div>
 
@@ -54,17 +92,17 @@ npm install -g --allow-git=root github:Abolfazlrwm/localtunnel
 
 <div dir="rtl">
 
-به‌عنوان وابستگی پروژه. نام پکیج همان <code dir="ltr">localtunnel</code> است، پس <code dir="ltr">require('localtunnel')</code> بدون تغییر کار می‌کند:
+به‌عنوان وابستگی پروژه، با نسخهٔ مشخص. نام پکیج همان <code dir="ltr">localtunnel</code> است، پس <code dir="ltr">require('localtunnel')</code> بدون تغییر کار می‌کند:
 
 </div>
 
 ```
-npm install --allow-git=root github:Abolfazlrwm/localtunnel
+npm install --allow-remote=root https://github.com/Abolfazlrwm/localtunnel/releases/download/v3.1.0/localtunnel-3.1.0.tgz
 ```
 
 <div dir="rtl">
 
-با npm 12 به بعد، خط <code dir="ltr">allow-git=root</code> را هم به فایل <code dir="ltr">.npmrc</code> پروژه اضافه کنید؛ وگرنه <code dir="ltr">npm install</code> و <code dir="ltr">npm ci</code> بعدی از دریافت آن خودداری می‌کنند.
+npm نسخهٔ 12 به بعد نصب از آدرس اینترنتی و مخزن git را فقط وقتی انجام می‌دهد که تنظیم‌های <code dir="ltr">allow-remote</code> و <code dir="ltr">allow-git</code> اجازه بدهند؛ مقدار <code dir="ltr">root</code> این اجازه را فقط برای پکیجی که نام می‌برید می‌دهد. در پروژه، خط <code dir="ltr">allow-remote=root</code> را هم به فایل <code dir="ltr">.npmrc</code> اضافه کنید؛ وگرنه <code dir="ltr">npm install</code> و <code dir="ltr">npm ci</code> بعدی از دریافت آن خودداری می‌کنند. نسخه‌های قدیمی‌تر npm هم این تنظیم‌ها را می‌پذیرند.
 
 از روی سورس:
 
@@ -101,6 +139,9 @@ lt --port 8000
 # درخواست زیردامنهٔ ثابت: https://myapp.loca.lt
 lt --port 3000 --subdomain myapp
 
+# دیدن درخواست‌ها در مرورگر، روی http://127.0.0.1:4040
+lt --port 3000 --inspect
+
 # عبور از پروکسی محلی SOCKS5
 lt --port 3000 --proxy socks5://127.0.0.1:10808
 
@@ -120,6 +161,7 @@ lt --port 8443 --local-https --allow-invalid-cert
 | <code dir="ltr">-p</code>, <code dir="ltr">--port</code> | پورت محلی (اجباری؛ اگر داده نشود متغیر <code dir="ltr">PORT</code> خوانده می‌شود) |
 | <code dir="ltr">-s</code>, <code dir="ltr">--subdomain</code> | درخواست این زیردامنه (پیش‌فرض: یک نام تصادفی) |
 | <code dir="ltr">-h</code>, <code dir="ltr">--host</code> | سرور تونل (پیش‌فرض: <code dir="ltr">https://loca.lt</code>) |
+| <code dir="ltr">-i</code>, <code dir="ltr">--inspect</code> | اجرای اینسپکتور درخواست روی <code dir="ltr">http://127.0.0.1:4040</code>؛ با <code dir="ltr">--inspect &lt;port&gt;</code> پورت را خودتان انتخاب کنید |
 | <code dir="ltr">--proxy</code> | اتصال به سرور از طریق پروکسی SOCKS5 یا HTTP، مثلاً <code dir="ltr">socks5://127.0.0.1:10808</code> |
 | <code dir="ltr">-l</code>, <code dir="ltr">--local-host</code> | وصل شدن به این hostname به‌جای localhost؛ هدر <code dir="ltr">Host</code> همهٔ درخواست‌ها هم به آن تغییر می‌کند |
 | <code dir="ltr">--local-https</code> | سرور محلی HTTPS است |
@@ -128,7 +170,8 @@ lt --port 8443 --local-https --allow-invalid-cert
 | <code dir="ltr">--local-ca</code> | فایل CA برای گواهی‌های self-signed |
 | <code dir="ltr">--allow-invalid-cert</code> | گواهی سرور محلی HTTPS بررسی نشود |
 | <code dir="ltr">-o</code>, <code dir="ltr">--open</code> | باز کردن آدرس تونل در مرورگر |
-| <code dir="ltr">--print-requests</code> | چاپ اطلاعات هر درخواست |
+| <code dir="ltr">--print-requests</code> | لاگ هر درخواست؛ در ترمینال و با <code dir="ltr">--json</code> به‌طور پیش‌فرض روشن است و <code dir="ltr">--no-print-requests</code> خاموشش می‌کند |
+| <code dir="ltr">--json</code> | خروجی به‌صورت یک شیء JSON در هر خط، برای اسکریپت‌ها |
 | <code dir="ltr">--no-print-password</code> | رمز تونل loca.lt چاپ نشود |
 
 فهرست کامل را با <code dir="ltr">lt --help</code> ببینید.
@@ -169,6 +212,36 @@ lt --port 3000 --proxy socks5://127.0.0.1:10808
 
 ثبت تونل و همهٔ اتصال‌ها از پروکسی عبور می‌کنند و رمز تونل هم IP عمومی پروکسی خواهد بود. پروکسی با نام کاربری (<code dir="ltr">socks5://user:password@host:port</code>) و پروکسی HTTP (<code dir="ltr">http://host:port</code>) هم پشتیبانی می‌شوند. اگر VPN شما در حالت سراسری (TUN) است، به این گزینه نیازی ندارید.
 
+## اینسپکتور درخواست
+
+<code dir="ltr">lt</code> را با <code dir="ltr">--inspect</code> اجرا کنید و آدرس <code dir="ltr">http://127.0.0.1:4040</code> را باز کنید. هر درخواستی که از تونل می‌گذرد همان لحظه آنجا نمایش داده می‌شود:
+
+- متد، مسیر، کد وضعیت، زمان پاسخ و حجم، با فیلتر متنی و فیلتر کلاس وضعیت (2xx، 4xx و ...)؛
+- هدرهای درخواست و پاسخ، پارامترهای query و 64 کیلوبایت اول هر بدنه. JSON مرتب و رنگی نمایش داده می‌شود، داده‌های فرم به‌صورت جدول، بدنه‌های فشرده با gzip و deflate و brotli باز می‌شوند و داده‌های باینری به‌صورت hex؛
+- دکمهٔ **Replay** (یا کلید R) همان درخواست را با همان متد، هدرها و بدنه دوباره به سرور محلی شما می‌فرستد. برای امتحان دوبارهٔ یک وب‌هوک در حین رفع باگ، بدون اینکه فرستنده را دوباره درگیر کنید، عالی است؛
+- دکمهٔ **Copy as cURL** یک دستور curl می‌دهد که همان درخواست را به آدرس عمومی می‌فرستد.
+
+اینسپکتور 100 درخواست آخر را در حافظه نگه می‌دارد. فقط روی 127.0.0.1 گوش می‌دهد و فقط به درخواست‌هایی که برای localhost هستند جواب می‌دهد، پس کامپیوترهای دیگر و صفحه‌های وب نمی‌توانند آن را بخوانند. اگر پورت 4040 اشغال باشد، پورت آزاد بعدی را برمی‌دارد و آن را اعلام می‌کند؛ با <code dir="ltr">--inspect 5000</code> پورت مشخصی را بخواهید. صفحه از حالت روشن یا تیرهٔ سیستم پیروی می‌کند و با دکمهٔ ماه عوض می‌شود.
+
+## لاگ درخواست‌ها و خروجی JSON
+
+در ترمینال، <code dir="ltr">lt</code> برای هر درخواست یک خط چاپ می‌کند: زمان، کد وضعیت، متد، مدت، حجم پاسخ و مسیر. <code dir="ltr">--no-print-requests</code> این لاگ را خاموش می‌کند. وقتی خروجی به ترمینال نمی‌رود، <code dir="ltr">lt</code> همان خط قدیمی <code dir="ltr">your url is: ...</code> را چاپ می‌کند که اسکریپت‌های قبلی دنبالش هستند و درخواست‌ها را فقط با <code dir="ltr">--print-requests</code> لاگ می‌کند.
+
+برای اسکریپت‌ها گزینهٔ <code dir="ltr">--json</code> هست: یک شیء JSON در هر خط برای آدرس، رمز تونل، هر درخواست و پیام‌ها، هشدارها و خطاها. هر خط یک <code dir="ltr">type</code> و یک <code dir="ltr">time</code> با قالب ISO 8601 دارد.
+
+</div>
+
+```
+$ lt --port 3000 --json
+{"type":"ready","time":"2027-01-02T10:32:01.512Z","url":"https://wise-dolphins-sing-4f2a.loca.lt","local":"http://localhost:3000","version":"3.1.0"}
+{"type":"password","time":"2027-01-02T10:32:01.904Z","password":"203.0.113.7"}
+{"type":"request","time":"2027-01-02T10:32:07.220Z","id":1,"method":"POST","path":"/webhooks/github","status":200,"duration":3,"requestSize":297,"responseSize":17}
+```
+
+<div dir="rtl">
+
+مثلاً <code dir="ltr">lt --port 3000 --json | jq -c 'select(.type == "request")'</code> فقط درخواست‌ها را چاپ می‌کند.
+
 ## استفاده در کد
 
 </div>
@@ -180,7 +253,9 @@ const localtunnel = require('localtunnel');
   const tunnel = await localtunnel({ port: 3000, subdomain: 'myapp' });
   console.log(tunnel.url); // https://myapp.loca.lt
 
-  tunnel.on('request', info => console.log(info.method, info.path));
+  tunnel.on('response', exchange => {
+    console.log(exchange.method, exchange.path, exchange.status, `${exchange.duration} ms`);
+  });
   tunnel.on('close', () => console.log('tunnel closed'));
 })();
 ```
@@ -192,6 +267,7 @@ const localtunnel = require('localtunnel');
 ## تفاوت با نسخهٔ اصلی
 
 - سرور پیش‌فرض <code dir="ltr">https://loca.lt</code> است. سرور پیش‌فرض قبلی، <code dir="ltr">localtunnel.me</code>، از بعضی شبکه‌ها در دسترس نیست و برنامه در این حالت بدون هیچ پیامی گیر می‌کرد.
+- اینسپکتور درخواست در مرورگر (<code dir="ltr">--inspect</code>) با Replay و کپی به‌صورت cURL، لاگ زندهٔ درخواست‌ها در ترمینال و خروجی <code dir="ltr">--json</code>.
 - با <code dir="ltr">--proxy</code> ثبت تونل و همهٔ اتصال‌ها از پروکسی SOCKS5 یا HTTP عبور می‌کنند.
 - اتصال‌های قطع‌شده با فاصلهٔ فزاینده دوباره برقرار می‌شوند و تونلی که سرور حذف کرده با همان زیردامنه دوباره ثبت می‌شود. نسخهٔ 2.0.2 در این حالت با خطای «connection refused» بسته می‌شد.
 - خطاهای سرور گزارش می‌شوند. زیردامنهٔ نامعتبر قبلاً بی‌صدا تا ابد دوباره امتحان می‌شد.
@@ -213,6 +289,8 @@ const localtunnel = require('localtunnel');
 **زیردامنهٔ دیگری گرفتم.** کس دیگری همین الان از آن استفاده می‌کند. زیردامنه باید 4 تا 63 حرف کوچک انگلیسی یا عدد باشد.
 
 **خطای «503 - Tunnel Unavailable» یا کندی.** سرور عمومی بین افراد زیادی مشترک است و گاهی شلوغ می‌شود. <code dir="ltr">lt</code> دوباره تلاش می‌کند؛ برای کار جدی، [سرور](https://github.com/localtunnel/server) خودتان را راه بیندازید و آدرسش را به <code dir="ltr">--host</code> بدهید.
+
+**اینسپکتور روی پورت 4040 نیست.** برنامهٔ دیگری، شاید یک <code dir="ltr">lt</code> دیگر، آن پورت را گرفته است؛ <code dir="ltr">lt</code> پورت آزاد بعدی را برمی‌دارد و در خروجی نشان می‌دهد. اینسپکتور فقط روی 127.0.0.1 گوش می‌دهد، پس آن را روی همان کامپیوتر باز کنید.
 
 **امن است؟** هر کسی آدرس را داشته باشد به پورتی که باز کرده‌اید دسترسی دارد؛ پس فقط سرور توسعه را باز کنید و بعد از کار <code dir="ltr">lt</code> را ببندید. اتصال بازدیدکننده‌ها به loca.lt از HTTPS است، ولی اتصال بین سرور تونل و کامپیوتر شما رمزگذاری نشده است.
 
