@@ -1,3 +1,16 @@
+# 3.2.0 (2027-01-02)
+
+### Features
+
+- `--serve [dir]` shares a folder without a local web server: index.html or a directory listing, content types, caching headers with 304 answers and byte ranges for media. Dotfiles (except `.well-known`) and anything outside the folder, also through symbolic links, are never served. `--port` is optional with `--serve` and picks the port of the file server.
+- `--auth user:password` (or `LT_AUTH`, or the `auth` option of the API) protects the tunnel with HTTP Basic authentication. Requests without the right credentials are answered with 401 by the client and never reach your server; the `Authorization` header is removed from the requests that pass.
+- `--qr` prints a QR code of the public url under the banner, to open it on a phone. The inspector shows the same code behind a button next to the url.
+
+### Maintenance
+
+- Project Nayuki's QR Code generator library (MIT License) is included in `lib/vendor/`.
+- The CLI starts the file server, the inspector and the tunnel from one `main()` function.
+
 # 3.1.0 (2027-01-02)
 
 ### Features

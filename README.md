@@ -29,8 +29,10 @@ This repository is a maintained fork of [localtunnel/localtunnel](https://github
 </picture>
 
 - A public HTTPS url for any local port, with a fixed subdomain if it is free
+- Share a folder without running a web server: `lt --serve ./dist`
 - A request inspector in your browser: headers and bodies of every request and response, replay, copy as cURL
 - A live request log in the terminal, and JSON output for scripts
+- Password protection for the url, and a QR code to open it on a phone
 - Works on filtered networks by tunneling through a SOCKS5 or HTTP proxy
 - Reconnects by itself after your server restarts, the computer sleeps or the network drops
 - Local HTTPS servers and `Host` header rewriting for dev servers such as Vite
@@ -43,7 +45,7 @@ You need Node.js 20 or newer.
 ```
 $ npx --allow-git=root github:Abolfazlrwm/localtunnel --port 3000 --inspect
 
-  localtunnel 3.1.0
+  localtunnel 3.2.0
 
   Forwarding  https://wise-dolphins-sing-4f2a.loca.lt -> http://localhost:3000
   Inspector   http://127.0.0.1:4040
@@ -77,7 +79,7 @@ npm install -g --allow-git=root github:Abolfazlrwm/localtunnel
 As a dependency of your project, pinned to a release. The package is still called `localtunnel`, so existing `require('localtunnel')` calls keep working:
 
 ```
-npm install --allow-remote=root https://github.com/Abolfazlrwm/localtunnel/releases/download/v3.1.0/localtunnel-3.1.0.tgz
+npm install --allow-remote=root https://github.com/Abolfazlrwm/localtunnel/releases/download/v3.2.0/localtunnel-3.2.0.tgz
 ```
 
 npm 12 and later refuse to install from urls and git repositories unless the `allow-remote` and `allow-git` settings permit it; `=root` permits it for the package you name. In a project, also add `allow-remote=root` to its `.npmrc`, otherwise later `npm install` and `npm ci` runs refuse to fetch it. Older versions of npm accept these settings too.
@@ -110,6 +112,15 @@ lt --port 3000 --subdomain myapp
 # watch the requests in your browser at http://127.0.0.1:4040
 lt --port 3000 --inspect
 
+# share a folder, no local server needed
+lt --serve ./dist
+
+# ask visitors for a user name and password
+lt --port 3000 --auth admin:s3cret
+
+# show a QR code of the url, to open it on a phone
+lt --port 3000 --qr
+
 # tunnel through a local SOCKS5 proxy
 lt --port 3000 --proxy socks5://127.0.0.1:10808
 
@@ -124,10 +135,13 @@ lt --port 8443 --local-https --allow-invalid-cert
 
 | Argument | Description |
 | --- | --- |
-| `-p`, `--port` | Local port to expose. Required; `PORT` from the environment is used when it is missing |
+| `-p`, `--port` | Local port to expose. Required unless `--serve` is given; `PORT` from the environment is used when it is missing |
 | `-s`, `--subdomain` | Request this subdomain (default: a random name) |
 | `-h`, `--host` | Upstream server providing forwarding (default: `https://loca.lt`) |
+| `--serve` | Serve the files of this directory (the current one when empty) instead of a local server |
+| `--auth` | Ask visitors for a user name and password, as `user:password` (HTTP Basic) |
 | `-i`, `--inspect` | Start the request inspector at http://127.0.0.1:4040; `--inspect <port>` picks the port |
+| `--qr` | Show a QR code of the public url under the banner |
 | `--proxy` | Reach the server through a SOCKS5 or HTTP proxy, e.g. `socks5://127.0.0.1:10808` |
 | `-l`, `--local-host` | Tunnel traffic to this host instead of localhost, and rewrite the `Host` header of every request to it |
 | `--local-https` | Tunnel traffic to a local HTTPS server |
@@ -168,6 +182,22 @@ lt --port 3000 --proxy socks5://127.0.0.1:10808
 
 The registration and every tunnel connection go through the proxy, and the tunnel password becomes the proxy's public IP. `socks5://user:password@host:port` and HTTP proxies (`http://host:port`, using CONNECT) work as well. A VPN in system-wide mode needs no flag at all.
 
+### Sharing a folder
+
+`lt --serve ./dist` shares a folder without a local web server: `lt` starts a small file server on a free port of 127.0.0.1 and tunnels to it. `lt --serve` alone shares the current directory. Directories show their `index.html`, or a listing when there is none. Files are sent with their content type, with caching headers that make browsers check for changes, and with byte ranges so that video and audio can be seeked.
+
+Dotfiles such as `.env` or `.git` are never served (`.well-known` is, for app links and similar checks), and neither is anything outside the folder, also not through symbolic links. `--port` is optional here and picks the port of the file server.
+
+### Password protection
+
+`lt --port 3000 --auth admin:s3cret` asks every visitor for that user name and password (HTTP Basic authentication; browsers show a login prompt). Requests without them get a `401` from `lt` itself and never reach your server; they still show up in the log and the inspector. The `Authorization` header of the requests that pass is removed, as it was meant for the tunnel, so this does not combine with an app that uses Basic or Bearer authentication itself.
+
+Webhook senders usually accept the credentials in the url: `https://admin:s3cret@wise-dolphins-sing-4f2a.loca.lt/webhooks/github`. To keep the password out of your shell history and the process list, set it as `LT_AUTH` instead.
+
+### QR code
+
+`lt --port 3000 --qr` prints a QR code of the public url under the banner. Point a phone's camera at it to open your local site on the phone. The inspector shows the same code behind the button next to the url.
+
 ## Inspecting requests
 
 Start `lt` with `--inspect` and open http://127.0.0.1:4040. Every request that comes through the tunnel shows up there as it arrives:
@@ -187,7 +217,7 @@ For scripts there is `--json`: one JSON object per line for the url, the tunnel 
 
 ```
 $ lt --port 3000 --json
-{"type":"ready","time":"2027-01-02T10:32:01.512Z","url":"https://wise-dolphins-sing-4f2a.loca.lt","local":"http://localhost:3000","version":"3.1.0"}
+{"type":"ready","time":"2027-01-02T10:32:01.512Z","url":"https://wise-dolphins-sing-4f2a.loca.lt","local":"http://localhost:3000","version":"3.2.0"}
 {"type":"password","time":"2027-01-02T10:32:01.904Z","password":"203.0.113.7"}
 {"type":"request","time":"2027-01-02T10:32:07.220Z","id":1,"method":"POST","path":"/webhooks/github","status":200,"duration":3,"requestSize":297,"responseSize":17}
 ```
@@ -237,6 +267,7 @@ TypeScript types are included; with `esModuleInterop` enabled, `import localtunn
 - `local_ca` (string) Path to certificate authority file for self-signed certificates.
 - `allow_invalid_cert` (boolean) Disable certificate checks for your local HTTPS server (ignore cert/key/ca options).
 - `capture_body_limit` (number) Keep up to this many bytes of each request and response body on the exchanges passed to `request` and `response` listeners. Defaults to 0.
+- `auth` (string) Ask visitors for this user name and password, as `user:password` (HTTP Basic). Requests without them are answered with 401 and never reach the local server.
 
 Refer to [tls.createSecureContext](https://nodejs.org/api/tls.html#tls_tls_createsecurecontext_options) for details on the certificate options.
 
@@ -265,6 +296,7 @@ The `tunnel` instance has the following methods
 
 - The default server is `https://loca.lt`. The old default, `localtunnel.me`, cannot be reached from some networks, and the client then hung without saying why.
 - A request inspector in the browser (`--inspect`) with replay and copy as cURL, a live request log in the terminal and `--json` output.
+- `--serve` shares a folder, `--auth` protects the url with a password and `--qr` prints a QR code of it.
 - `--proxy` routes the registration and all tunnel connections through a SOCKS5 or HTTP proxy.
 - Lost connections are retried with a growing delay, and a tunnel the server dropped is registered again under the same subdomain. 2.0.2 exited with "connection refused" instead.
 - Server errors are reported. An invalid subdomain used to be retried silently forever.

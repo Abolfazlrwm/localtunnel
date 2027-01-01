@@ -35,8 +35,10 @@ localtunnel به وب‌سروری که روی کامپیوتر شما اجرا 
 <div dir="rtl">
 
 - آدرس عمومی HTTPS برای هر پورت محلی، با زیردامنهٔ ثابت اگر آزاد باشد
+- اشتراک‌گذاری یک پوشه بدون راه‌اندازی وب‌سرور: <code dir="ltr">lt --serve ./dist</code>
 - اینسپکتور درخواست در مرورگر: هدرها و بدنهٔ همهٔ درخواست‌ها و پاسخ‌ها، ارسال دوباره (Replay) و کپی به‌صورت دستور cURL
 - لاگ زندهٔ درخواست‌ها در ترمینال و خروجی JSON برای اسکریپت‌ها
+- محافظت از آدرس با رمز عبور و کد QR برای باز کردن آن روی گوشی
 - کار در شبکه‌های فیلترشده با عبور تونل از پروکسی SOCKS5 یا HTTP
 - اتصال دوبارهٔ خودکار بعد از ری‌استارت سرور، خواب کامپیوتر یا قطعی اینترنت
 - پشتیبانی از سرور محلی HTTPS و بازنویسی هدر <code dir="ltr">Host</code> برای سرورهای توسعه مثل Vite
@@ -51,7 +53,7 @@ localtunnel به وب‌سروری که روی کامپیوتر شما اجرا 
 ```
 $ npx --allow-git=root github:Abolfazlrwm/localtunnel --port 3000 --inspect
 
-  localtunnel 3.1.0
+  localtunnel 3.2.0
 
   Forwarding  https://wise-dolphins-sing-4f2a.loca.lt -> http://localhost:3000
   Inspector   http://127.0.0.1:4040
@@ -97,7 +99,7 @@ npm install -g --allow-git=root github:Abolfazlrwm/localtunnel
 </div>
 
 ```
-npm install --allow-remote=root https://github.com/Abolfazlrwm/localtunnel/releases/download/v3.1.0/localtunnel-3.1.0.tgz
+npm install --allow-remote=root https://github.com/Abolfazlrwm/localtunnel/releases/download/v3.2.0/localtunnel-3.2.0.tgz
 ```
 
 <div dir="rtl">
@@ -142,6 +144,15 @@ lt --port 3000 --subdomain myapp
 # دیدن درخواست‌ها در مرورگر، روی http://127.0.0.1:4040
 lt --port 3000 --inspect
 
+# اشتراک‌گذاری یک پوشه، بدون نیاز به سرور محلی
+lt --serve ./dist
+
+# پرسیدن نام کاربری و رمز عبور از بازدیدکننده‌ها
+lt --port 3000 --auth admin:s3cret
+
+# نمایش کد QR آدرس برای باز کردن روی گوشی
+lt --port 3000 --qr
+
 # عبور از پروکسی محلی SOCKS5
 lt --port 3000 --proxy socks5://127.0.0.1:10808
 
@@ -158,10 +169,13 @@ lt --port 8443 --local-https --allow-invalid-cert
 
 | گزینه | توضیح |
 | --- | --- |
-| <code dir="ltr">-p</code>, <code dir="ltr">--port</code> | پورت محلی (اجباری؛ اگر داده نشود متغیر <code dir="ltr">PORT</code> خوانده می‌شود) |
+| <code dir="ltr">-p</code>, <code dir="ltr">--port</code> | پورت محلی (اجباری، مگر با <code dir="ltr">--serve</code>؛ اگر داده نشود متغیر <code dir="ltr">PORT</code> خوانده می‌شود) |
 | <code dir="ltr">-s</code>, <code dir="ltr">--subdomain</code> | درخواست این زیردامنه (پیش‌فرض: یک نام تصادفی) |
 | <code dir="ltr">-h</code>, <code dir="ltr">--host</code> | سرور تونل (پیش‌فرض: <code dir="ltr">https://loca.lt</code>) |
+| <code dir="ltr">--serve</code> | اشتراک‌گذاری فایل‌های این پوشه (اگر خالی باشد، پوشهٔ فعلی) به‌جای سرور محلی |
+| <code dir="ltr">--auth</code> | پرسیدن نام کاربری و رمز عبور از بازدیدکننده‌ها، به شکل <code dir="ltr">user:password</code> (HTTP Basic) |
 | <code dir="ltr">-i</code>, <code dir="ltr">--inspect</code> | اجرای اینسپکتور درخواست روی <code dir="ltr">http://127.0.0.1:4040</code>؛ با <code dir="ltr">--inspect &lt;port&gt;</code> پورت را خودتان انتخاب کنید |
+| <code dir="ltr">--qr</code> | نمایش کد QR آدرس عمومی زیر بنر |
 | <code dir="ltr">--proxy</code> | اتصال به سرور از طریق پروکسی SOCKS5 یا HTTP، مثلاً <code dir="ltr">socks5://127.0.0.1:10808</code> |
 | <code dir="ltr">-l</code>, <code dir="ltr">--local-host</code> | وصل شدن به این hostname به‌جای localhost؛ هدر <code dir="ltr">Host</code> همهٔ درخواست‌ها هم به آن تغییر می‌کند |
 | <code dir="ltr">--local-https</code> | سرور محلی HTTPS است |
@@ -212,6 +226,22 @@ lt --port 3000 --proxy socks5://127.0.0.1:10808
 
 ثبت تونل و همهٔ اتصال‌ها از پروکسی عبور می‌کنند و رمز تونل هم IP عمومی پروکسی خواهد بود. پروکسی با نام کاربری (<code dir="ltr">socks5://user:password@host:port</code>) و پروکسی HTTP (<code dir="ltr">http://host:port</code>) هم پشتیبانی می‌شوند. اگر VPN شما در حالت سراسری (TUN) است، به این گزینه نیازی ندارید.
 
+### اشتراک‌گذاری پوشه
+
+<code dir="ltr">lt --serve ./dist</code> یک پوشه را بدون وب‌سرور محلی به اشتراک می‌گذارد: <code dir="ltr">lt</code> یک فایل‌سرور کوچک روی یک پورت آزاد از 127.0.0.1 اجرا می‌کند و تونل را به آن وصل می‌کند. <code dir="ltr">lt --serve</code> به‌تنهایی پوشهٔ فعلی را به اشتراک می‌گذارد. برای هر پوشه <code dir="ltr">index.html</code> آن نمایش داده می‌شود و اگر نباشد، فهرست فایل‌ها. فایل‌ها با نوع محتوای درست، هدرهای کش که مرورگر را وادار به بررسی تغییرات می‌کنند و پشتیبانی از byte range (برای جلو و عقب بردن ویدیو و صدا) فرستاده می‌شوند.
+
+فایل‌های نقطه‌دار مثل <code dir="ltr">.env</code> یا <code dir="ltr">.git</code> هرگز فرستاده نمی‌شوند (به‌جز <code dir="ltr">.well-known</code>، برای app link و بررسی‌های مشابه) و هیچ چیزی بیرون از پوشه هم، حتی از طریق symbolic link، فرستاده نمی‌شود. اینجا <code dir="ltr">--port</code> اختیاری است و پورت فایل‌سرور را تعیین می‌کند.
+
+### محافظت با رمز عبور
+
+<code dir="ltr">lt --port 3000 --auth admin:s3cret</code> از هر بازدیدکننده همین نام کاربری و رمز را می‌خواهد (احراز هویت HTTP Basic؛ مرورگر پنجرهٔ ورود نشان می‌دهد). درخواست‌های بدون آن از خود <code dir="ltr">lt</code> پاسخ <code dir="ltr">401</code> می‌گیرند و هرگز به سرور شما نمی‌رسند، ولی در لاگ و اینسپکتور دیده می‌شوند. هدر <code dir="ltr">Authorization</code> درخواست‌هایی که پذیرفته می‌شوند قبل از رسیدن به سرور شما حذف می‌شود، چون مخصوص تونل بوده؛ پس این گزینه با برنامه‌ای که خودش از احراز هویت Basic یا Bearer استفاده می‌کند جور نیست.
+
+فرستنده‌های وب‌هوک معمولاً نام کاربری و رمز را داخل آدرس می‌پذیرند: <code dir="ltr">https://admin:s3cret@wise-dolphins-sing-4f2a.loca.lt/webhooks/github</code>. برای اینکه رمز در تاریخچهٔ ترمینال و فهرست پروسه‌ها دیده نشود، آن را با متغیر <code dir="ltr">LT&#95;AUTH</code> بدهید.
+
+### کد QR
+
+<code dir="ltr">lt --port 3000 --qr</code> کد QR آدرس عمومی را زیر بنر چاپ می‌کند. دوربین گوشی را رو به آن بگیرید تا سایت محلی‌تان روی گوشی باز شود. اینسپکتور هم همین کد را با دکمهٔ کنار آدرس نشان می‌دهد.
+
 ## اینسپکتور درخواست
 
 <code dir="ltr">lt</code> را با <code dir="ltr">--inspect</code> اجرا کنید و آدرس <code dir="ltr">http://127.0.0.1:4040</code> را باز کنید. هر درخواستی که از تونل می‌گذرد همان لحظه آنجا نمایش داده می‌شود:
@@ -233,7 +263,7 @@ lt --port 3000 --proxy socks5://127.0.0.1:10808
 
 ```
 $ lt --port 3000 --json
-{"type":"ready","time":"2027-01-02T10:32:01.512Z","url":"https://wise-dolphins-sing-4f2a.loca.lt","local":"http://localhost:3000","version":"3.1.0"}
+{"type":"ready","time":"2027-01-02T10:32:01.512Z","url":"https://wise-dolphins-sing-4f2a.loca.lt","local":"http://localhost:3000","version":"3.2.0"}
 {"type":"password","time":"2027-01-02T10:32:01.904Z","password":"203.0.113.7"}
 {"type":"request","time":"2027-01-02T10:32:07.220Z","id":1,"method":"POST","path":"/webhooks/github","status":200,"duration":3,"requestSize":297,"responseSize":17}
 ```
@@ -268,6 +298,7 @@ const localtunnel = require('localtunnel');
 
 - سرور پیش‌فرض <code dir="ltr">https://loca.lt</code> است. سرور پیش‌فرض قبلی، <code dir="ltr">localtunnel.me</code>، از بعضی شبکه‌ها در دسترس نیست و برنامه در این حالت بدون هیچ پیامی گیر می‌کرد.
 - اینسپکتور درخواست در مرورگر (<code dir="ltr">--inspect</code>) با Replay و کپی به‌صورت cURL، لاگ زندهٔ درخواست‌ها در ترمینال و خروجی <code dir="ltr">--json</code>.
+- <code dir="ltr">--serve</code> یک پوشه را به اشتراک می‌گذارد، <code dir="ltr">--auth</code> از آدرس با رمز عبور محافظت می‌کند و <code dir="ltr">--qr</code> کد QR آن را چاپ می‌کند.
 - با <code dir="ltr">--proxy</code> ثبت تونل و همهٔ اتصال‌ها از پروکسی SOCKS5 یا HTTP عبور می‌کنند.
 - اتصال‌های قطع‌شده با فاصلهٔ فزاینده دوباره برقرار می‌شوند و تونلی که سرور حذف کرده با همان زیردامنه دوباره ثبت می‌شود. نسخهٔ 2.0.2 در این حالت با خطای «connection refused» بسته می‌شد.
 - خطاهای سرور گزارش می‌شوند. زیردامنهٔ نامعتبر قبلاً بی‌صدا تا ابد دوباره امتحان می‌شد.
