@@ -482,3 +482,27 @@ test('without a tunnel there is nothing to replay to', async () => {
     assert.equal((await replayCall(inspector, original.id)).status, 404);
   });
 });
+
+test('replay leaves out the tunnel credentials of --auth', async () => {
+  const echo = await startEchoServer();
+  try {
+    await withReplayInspector(
+      { port: echo.address().port, local_host: '127.0.0.1', auth: 'admin:s3cret' },
+      async ({ tunnel, inspector }) => {
+        const original = makeExchange({
+          path: '/private',
+          headers: [
+            ['Host', 'abc.mock.test'],
+            ['Authorization', `Basic ${Buffer.from('admin:s3cret').toString('base64')}`],
+          ],
+        });
+        deliver(tunnel, original);
+        const replayed = await replayCall(inspector, original.id);
+        const detail = (await call(inspector.port, { path: `/api/requests/${replayed.body.id}` })).body;
+        assert.equal(JSON.parse(detail.responseBody.text).headers.authorization, undefined);
+      }
+    );
+  } finally {
+    await stopServer(echo);
+  }
+});

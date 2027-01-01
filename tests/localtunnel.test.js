@@ -326,6 +326,59 @@ test('registers the tunnel again when its connections keep failing', async () =>
   }
 });
 
+test('auth answers requests without the credentials with 401', async () => {
+  // a local server that tells whether it saw an Authorization header
+  const echo = http.createServer((req, res) => {
+    res.end(`${req.method} ${req.url} auth=${req.headers.authorization || 'none'}`);
+  });
+  echo.listen(0, '127.0.0.1');
+  await once(echo, 'listening');
+  const mock = await new MockTunnelServer().start();
+  const tunnel = await localtunnel({
+    port: echo.address().port,
+    host: mock.host,
+    auth: 'admin:s3cret',
+  });
+  const responses = [];
+  tunnel.on('response', exchange => responses.push(exchange));
+  try {
+    const refused = await mock.request('mock1', { path: '/private' });
+    assert.equal(refused.status, 401);
+    assert.equal(refused.headers['www-authenticate'], 'Basic realm="localtunnel", charset="UTF-8"');
+    assert.equal(refused.body, 'Authentication required.\n');
+
+    const wrong = await mock.request('mock1', {
+      path: '/private',
+      headers: { authorization: `Basic ${Buffer.from('admin:guess').toString('base64')}` },
+    });
+    assert.equal(wrong.status, 401);
+
+    const allowed = await mock.request('mock1', {
+      method: 'POST',
+      path: '/private',
+      headers: { authorization: `Basic ${Buffer.from('admin:s3cret').toString('base64')}` },
+      body: 'hi',
+    });
+    assert.equal(allowed.status, 200);
+    assert.equal(allowed.body, 'POST /private auth=none');
+
+    await waitFor(() => responses.length === 3);
+    assert.deepEqual(
+      responses.map(exchange => exchange.status),
+      [401, 401, 200]
+    );
+  } finally {
+    tunnel.close();
+    await mock.close();
+    await stopServer(echo);
+  }
+});
+
+test('rejects invalid auth options', async () => {
+  const tunnel = new Tunnel({ port: localPort, host: 'http://127.0.0.1:9', auth: 'no-colon' });
+  await assert.rejects(openTunnel(tunnel), /invalid auth: expected "user:password"/);
+});
+
 test('close() closes all tunnel connections', () =>
   withTunnel({ maxConn: 3 }, {}, async (tunnel, mock) => {
     await waitFor(() => mock.connections('mock1') === 3);

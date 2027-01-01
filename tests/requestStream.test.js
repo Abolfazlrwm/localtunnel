@@ -129,3 +129,26 @@ test('reports every request with its headers and body size', async () => {
     ]);
   }
 });
+
+test('answers requests that authorize refuses and drops the connection', async () => {
+  const rejected = [];
+  const seen = [];
+  const output = await transform(
+    'POST /secret HTTP/1.1\r\nHost: abc.loca.lt\r\nContent-Length: 3\r\n\r\nabc' + get('/next', 'abc.loca.lt'),
+    {
+      authorize: () => false,
+      onReject: request => rejected.push(request.path),
+      onRequest: request => seen.push(request.path),
+    }
+  );
+  assert.equal(output.length, 0);
+  assert.deepEqual(rejected, ['/secret']);
+  assert.deepEqual(seen, []);
+});
+
+test('removes the Authorization header of accepted requests', () =>
+  expectOutput(
+    'GET / HTTP/1.1\r\nHost: abc.loca.lt\r\nAuthorization: Basic YTpi\r\nAccept: */*\r\n\r\n',
+    'GET / HTTP/1.1\r\nHost: localhost\r\nAccept: */*\r\n\r\n',
+    { authorize: () => true }
+  ));

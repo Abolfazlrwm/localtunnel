@@ -33,6 +33,7 @@ async function promiseApi(): Promise<void> {
     host: 'https://loca.lt',
     local_host: 'localhost',
     capture_body_limit: 65536,
+    auth: 'admin:s3cret',
   });
   byPort.close();
   console.log(url, name);

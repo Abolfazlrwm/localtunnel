@@ -7,6 +7,7 @@ const yargs = require('yargs/yargs');
 const { hideBin } = require('yargs/helpers');
 
 const Tunnel = require('../lib/Tunnel');
+const { parseCredentials } = require('../lib/auth');
 const { DEFAULT_HOST, isPublicServer } = require('../lib/host');
 const { startInspector, DEFAULT_PORT: INSPECTOR_PORT, BODY_LIMIT } = require('../lib/inspector');
 const openUrl = require('../lib/openUrl');
@@ -39,6 +40,10 @@ const parser = yargs(hideBin(process.argv))
   .option('serve', {
     type: 'string',
     describe: 'Serve the files in this directory (the current one when empty) instead of a local server',
+  })
+  .option('auth', {
+    type: 'string',
+    describe: 'Ask visitors for a user name and password (HTTP Basic), e.g. admin:s3cret',
   })
   .option('local-host', {
     alias: 'l',
@@ -152,6 +157,12 @@ function parseInspect(value) {
 }
 const inspect = parseInspect(argv.inspect);
 
+// --auth user:password
+const credentials = argv.auth !== undefined ? parseCredentials(argv.auth) : null;
+if (argv.auth !== undefined && !credentials) {
+  usageError('`auth` must be a user name and a password separated by a colon, e.g. admin:s3cret');
+}
+
 // how long the terminal banner waits for the tunnel password before showing up without it
 const PASSWORD_WAIT_MS = 2500;
 // while the server cannot be reached, say so at most once a minute
@@ -249,6 +260,7 @@ function openTunnel(localUrl) {
       local: localUrl,
       serving: fileServer ? fileServer.root : undefined,
       inspector: inspector ? inspector.url : undefined,
+      authUser: credentials ? credentials.user : undefined,
       password,
     });
     passwordLookup.then(found => {
@@ -314,6 +326,7 @@ async function main() {
     local_ca: argv.localCa,
     allow_invalid_cert: argv.allowInvalidCert,
     proxy: argv.proxy,
+    auth: argv.auth,
     // the inspector shows the beginning of each body
     capture_body_limit: inspect ? BODY_LIMIT : 0,
   });

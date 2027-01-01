@@ -30,6 +30,11 @@ declare namespace localtunnel {
     proxy?: string;
     /** Keep up to this many bytes of each request and response body on the exchange. Default 0. */
     capture_body_limit?: number;
+    /**
+     * Ask visitors for this user name and password, as `user:password` (HTTP Basic).
+     * Requests without them are answered with 401 and never reach the local server.
+     */
+    auth?: string;
   }
 
   /** Tunnel options that include the port. */

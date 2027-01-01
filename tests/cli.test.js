@@ -240,6 +240,22 @@ test('--serve refuses a path that is not a directory', async () => {
   assert.match(result.stderr, /cannot serve .*no-such-dir: not a directory/);
 });
 
+test('--auth shows the user in the JSON output and refuses a bad value', async () => {
+  const lt = startLt(['--port', String(localPort), '--host', mock.host, '--json', '--auth', 'admin:s3cret']);
+  try {
+    await lt.waitFor(/"type":"ready".*\n/);
+    const ready = JSON.parse(lt.output.stdout.split('\n')[0]);
+    assert.deepEqual(ready.auth, { type: 'basic', user: 'admin' });
+    assert.doesNotMatch(lt.output.stdout, /s3cret/);
+  } finally {
+    await lt.stop();
+  }
+
+  const result = await runLt(['--port', String(localPort), '--host', mock.host, '--auth', 'admin']);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /`auth` must be a user name and a password separated by a colon/);
+});
+
 test('prints the version', async () => {
   const result = await runLt(['--version']);
   assert.equal(result.code, 0);
